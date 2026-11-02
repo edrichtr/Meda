@@ -117,12 +117,14 @@
             callFn,
             getOrderTimeMs,
             getOrderDateKeyVN,
-            fmtDateVN
+            fmtDateVN,
+            ensureOrderZaloNotified
         } from "./assets/meda.js";
         import { collection, query, onSnapshot, getDocs, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
 
         let ordersUnsubscribe = null;
         let cachedOrdersList = [];
+        const ordersMap = new Map();
 
         // Giải phóng listener khi rời trang để tránh rò rỉ bộ nhớ
         window.addEventListener('beforeunload', () => {
@@ -209,53 +211,95 @@
             `;
         }
 
+        function renderOrdersView() {
+            const pendingContainer = document.getElementById('pendingOrdersContainer');
+            const completedContainer = document.getElementById('completedOrdersContainer');
+            const ordersList = Array.from(ordersMap.values());
+
+            // Chuẩn hóa sắp xếp mới nhất lên đầu bằng getOrderTimeMs (hỗ trợ cả Timestamp, Number ms, createdAt VN và id ord_<ms>)
+            ordersList.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
+            cachedOrdersList = ordersList;
+
+            const pendingOrders = [];
+            const completedOrders = [];
+            for (const order of ordersList) {
+                if (order.status === 'Hoàn thành') {
+                    if (completedOrders.length < 50) completedOrders.push(order);
+                } else {
+                    pendingOrders.push(order);
+                }
+            }
+
+            const badgeEl = document.getElementById('pendingCountBadge');
+            if (badgeEl) badgeEl.textContent = pendingOrders.length;
+
+            if (pendingContainer) {
+                pendingContainer.innerHTML = pendingOrders.length
+                    ? pendingOrders.map(renderOrderCard).join('')
+                    : '<p style="color:#888; font-style:italic;">Tuyệt vời! Hiện không có đơn hàng nào đang chờ.</p>';
+            }
+
+            if (completedContainer) {
+                completedContainer.innerHTML = completedOrders.length
+                    ? completedOrders.map(renderOrderCard).join('')
+                    : '<p style="color:#888; font-style:italic;">Chưa có đơn nào hoàn thành.</p>';
+            }
+        }
+
         function startListeningOrders() {
             if (ordersUnsubscribe) {
                 ordersUnsubscribe();
                 ordersUnsubscribe = null;
             }
+            ordersMap.clear();
+            let isFirstSnapshot = true;
 
             const q = query(collection(db, "orders"));
             ordersUnsubscribe = onSnapshot(q, (snapshot) => {
-                const pendingContainer = document.getElementById('pendingOrdersContainer');
-                const completedContainer = document.getElementById('completedOrdersContainer');
-                const ordersList = [];
+                const newlyAddedOrders = [];
 
-                snapshot.forEach(docSnap => {
-                    ordersList.push({ id: docSnap.id, ...docSnap.data() });
+                snapshot.docChanges().forEach(change => {
+                    const docId = change.doc.id;
+                    if (change.type === 'removed') {
+                        ordersMap.delete(docId);
+                    } else {
+                        const orderObj = { id: docId, ...change.doc.data() };
+                        ordersMap.set(docId, orderObj);
+                        if (change.type === 'added' && orderObj.status !== 'Hoàn thành' && orderObj.zaloNotified === false) {
+                            newlyAddedOrders.push(orderObj);
+                        }
+                    }
                 });
 
-                // Chuẩn hóa sắp xếp mới nhất lên đầu bằng getOrderTimeMs (hỗ trợ cả Timestamp, Number ms, createdAt VN và id ord_<ms>)
-                ordersList.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
-                cachedOrdersList = ordersList;
+                renderOrdersView();
 
-                const pendingOrders = [];
-                const completedOrders = [];
-                for (const order of ordersList) {
-                    if (order.status === 'Hoàn thành') {
-                        if (completedOrders.length < 50) completedOrders.push(order);
-                    } else {
-                        pendingOrders.push(order);
-                    }
+                // Relay dự phòng: nếu đơn mới vừa vào mà chưa gửi Zalo (ví dụ khách đóng tab sớm), Quầy Bếp tự động gửi bù
+                if (!isFirstSnapshot && newlyAddedOrders.length > 0) {
+                    newlyAddedOrders.forEach(ord => {
+                        ensureOrderZaloNotified(ord, cachedOrdersList);
+                    });
                 }
-
-                const badgeEl = document.getElementById('pendingCountBadge');
-                if (badgeEl) badgeEl.textContent = pendingOrders.length;
-
-                pendingContainer.innerHTML = pendingOrders.length
-                    ? pendingOrders.map(renderOrderCard).join('')
-                    : '<p style="color:#888; font-style:italic;">Tuyệt vời! Hiện không có đơn hàng nào đang chờ.</p>';
-
-                completedContainer.innerHTML = completedOrders.length
-                    ? completedOrders.map(renderOrderCard).join('')
-                    : '<p style="color:#888; font-style:italic;">Chưa có đơn nào hoàn thành.</p>';
+                isFirstSnapshot = false;
             });
         }
 
         window.markAsDone = async function(dbId) {
+            const existing = ordersMap.get(dbId);
+            const prevStatus = existing ? existing.status : null;
+            // Optimistic UI update: chuyển trạng thái ngay lập tức (0ms delay)
+            if (existing) {
+                existing.status = "Hoàn thành";
+                renderOrdersView();
+            }
             try {
                 await updateDoc(doc(db, "orders", dbId), { status: "Hoàn thành" });
-            } catch(e) { alert("Lỗi khi cập nhật trạng thái đơn!"); }
+            } catch(e) {
+                if (existing && prevStatus) {
+                    existing.status = prevStatus;
+                    renderOrdersView();
+                }
+                alert("Lỗi khi cập nhật trạng thái đơn!");
+            }
         }
 
         // Nút cho nhân viên bếp đẩy nhanh báo cáo Hết nguyên liệu / Hết món / Doanh thu ca về Zalo chủ quán

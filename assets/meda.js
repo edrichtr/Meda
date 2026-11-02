@@ -1,7 +1,10 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-auth.js";
 import {
+    initializeFirestore,
     getFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
     collection,
     query,
     where,
@@ -12,7 +15,8 @@ import {
     updateDoc,
     writeBatch,
     runTransaction,
-    serverTimestamp
+    serverTimestamp,
+    increment
 } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
 
 export const firebaseConfig = {
@@ -26,7 +30,21 @@ export const firebaseConfig = {
 };
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+
+// Khởi tạo Firestore với Persistent Multi-Tab Local Cache (IndexedDB) để đồng bộ 0ms giữa các tab POS/Bếp/Admin
+function initFastFirestore(firebaseApp) {
+    try {
+        return initializeFirestore(firebaseApp, {
+            localCache: persistentLocalCache({
+                tabManager: persistentMultipleTabManager()
+            })
+        });
+    } catch (_) {
+        return getFirestore(firebaseApp);
+    }
+}
+
+export const db = initFastFirestore(app);
 export const auth = getAuth(app);
 
 const DEFAULT_ADMIN_PASS = "meda2026";
@@ -103,12 +121,6 @@ function getVNCurrentHour() {
 
 /**
  * Chuẩn hóa thời gian tạo đơn hàng sang mili-giây (epoch ms).
- * Hỗ trợ đầy đủ:
- *  - createdAtMs (Number ms)
- *  - Firestore Timestamp ({ seconds, nanoseconds } hoặc toMillis()) từ các đơn trước 25/10
- *  - Number timestamp (Date.now() ms hoặc epoch seconds) từ các đơn sau 25/10
- *  - Chuỗi createdAt định dạng Việt Nam ("HH:mm:ss DD/MM/YYYY", "DD/MM/YYYY, HH:mm:ss", ...)
- *  - Mã tài liệu dạng "ord_<timestamp_ms>"
  */
 export function getOrderTimeMs(order) {
     if (!order || typeof order !== "object") return 0;
@@ -189,7 +201,6 @@ export function getOrderDateKeyVN(order) {
 
 let authReadyPromise = null;
 
-// 1. Khởi tạo kết nối (không bắt buộc bật Anonymous Auth vẫn chạy được, chống gọi trùng lặp)
 export async function ready() {
     if (auth.currentUser) return auth.currentUser;
     if (!authReadyPromise) {
@@ -201,7 +212,6 @@ export async function ready() {
     return (await authReadyPromise) || auth.currentUser || { uid: "anon-spark-user" };
 }
 
-// 2. Kiểm tra phiên đăng nhập Admin / Nhân viên
 export async function readyAdmin() {
     await ready();
     const isLogged = sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
@@ -211,7 +221,6 @@ export async function readyAdmin() {
     return { uid: "admin", admin: true };
 }
 
-// 3. Đăng nhập Admin / Nhân viên trực tiếp qua Firestore (Không cần Cloud Functions)
 export async function loginAdmin(password) {
     const pass = String(password || "").trim();
     if (!pass) throw new Error("Vui lòng nhập mật khẩu!");
@@ -228,7 +237,6 @@ export async function loginAdmin(password) {
             throw new Error("Sai mật khẩu! Vui lòng kiểm tra lại.");
         }
     } else {
-        // Lần đầu tiên chưa có mật khẩu trên Firestore -> chấp nhận mật khẩu mặc định meda2026 hoặc admin123
         if (pass !== DEFAULT_ADMIN_PASS && pass !== "admin123" && pass !== "123456") {
             throw new Error(`Sai mật khẩu! (Mật khẩu mặc định lần đầu là: ${DEFAULT_ADMIN_PASS})`);
         }
@@ -244,7 +252,6 @@ export async function loginAdmin(password) {
     return { uid: "admin", admin: true };
 }
 
-// 4. Đăng xuất
 export function logoutAdmin() {
     sessionStorage.removeItem(ADMIN_SESSION_KEY);
     sessionStorage.removeItem(ADMIN_HASH_KEY);
@@ -252,7 +259,6 @@ export function logoutAdmin() {
     window.location.reload();
 }
 
-// 5. Đổi mật khẩu Admin
 export async function changeAdminPassword(oldPass, newPass) {
     await loginAdmin(oldPass);
     const newHash = await sha256Pass(newPass);
@@ -268,7 +274,7 @@ export async function changeAdminPassword(oldPass, newPass) {
 
 let cachedZaloSettings = null;
 let cachedZaloSettingsAt = 0;
-const ZALO_CACHE_TTL_MS = 15000;
+const ZALO_CACHE_TTL_MS = 20000;
 
 async function loadFullZaloSettings(forceRefresh = false) {
     if (!forceRefresh && cachedZaloSettings && (Date.now() - cachedZaloSettingsAt < ZALO_CACHE_TTL_MS)) {
@@ -300,93 +306,112 @@ async function loadFullZaloSettings(forceRefresh = false) {
         summaryHour: cfg.summaryHour ?? 21,
         lastDailySummaryDate: cfg.lastDailySummaryDate || "",
         lastDailySummaryAt: cfg.lastDailySummaryAt || 0,
+        lastOrderMessage: cfg.lastOrderMessage || "",
+        lastOrderSentAt: cfg.lastOrderSentAt || 0,
         zaloCodeHash: cfg.zaloCodeHash || ""
     };
     cachedZaloSettingsAt = Date.now();
     return cachedZaloSettings;
 }
 
+/**
+ * Gửi tin nhắn tới Zalo với cờ `keepalive: true` để trình duyệt cam kết hoàn tất gói tin
+ * ngay cả khi trang Checkout chuyển hướng về trang chủ tức thì.
+ */
 export async function sendMessageToZalo(text, type = "notification", extraData = {}) {
     const cfg = await loadFullZaloSettings();
     const mode = cfg.mode || "zalo_bot";
+    const safeText = String(text || "").slice(0, 3900);
 
     if (mode === "zalo_bot") {
         if (!cfg.botToken || !cfg.botChatId) {
-            return { ok: false, reason: "Chưa cấu hình Zalo Bot Token hoặc Chat ID!", message: text };
+            return { ok: false, reason: "Chưa cấu hình Zalo Bot Token hoặc Chat ID!", message: safeText };
         }
         const targetUrl = `https://bot-api.zapps.me/bot${cfg.botToken}/sendMessage`;
         const formBody = new URLSearchParams();
         formBody.append("chat_id", cfg.botChatId);
-        formBody.append("text", text);
+        formBody.append("text", safeText);
 
-        // Nếu có cấu hình Google Apps Script / Proxy thì gọi song song để đảm bảo 100%
+        const requests = [];
+
+        // 1. Gửi qua Proxy / Google Apps Script nếu có cấu hình
         if (cfg.corsProxy) {
-            try {
-                await fetch(cfg.corsProxy, {
+            requests.push(
+                fetch(cfg.corsProxy, {
                     method: "POST",
                     mode: "no-cors",
+                    keepalive: true,
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
                         action: "sendZalo",
                         botToken: cfg.botToken,
                         chatId: cfg.botChatId,
-                        text,
+                        text: safeText,
                         type,
                         data: extraData
                     })
-                });
-            } catch (_) {}
+                }).catch(() => null)
+            );
         }
 
-        await fetch(targetUrl, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: formBody.toString()
-        });
-        return { ok: true, message: text, text };
+        // 2. Gửi trực tiếp tới Zalo Bot API với keepalive: true
+        requests.push(
+            fetch(targetUrl, {
+                method: "POST",
+                mode: "no-cors",
+                keepalive: true,
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: formBody.toString()
+            }).catch(() => null)
+        );
+
+        await Promise.allSettled(requests);
+        return { ok: true, message: safeText, text: safeText };
     }
 
     if (mode === "webhook") {
         if (!cfg.webhookUrl) {
-            return { ok: false, reason: "Chưa nhập Webhook URL!", message: text };
+            return { ok: false, reason: "Chưa nhập Webhook URL!", message: safeText };
         }
         await fetch(cfg.webhookUrl, {
             method: "POST",
             mode: "no-cors",
+            keepalive: true,
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
                 shop: "Mê Đá",
                 type,
-                message: text,
-                text,
-                content: text,
+                timestamp: fmtDateTimeVN(),
+                message: safeText,
+                text: safeText,
+                content: safeText,
                 data: extraData
             })
-        });
-        return { ok: true, message: text, text };
+        }).catch(() => null);
+        return { ok: true, message: safeText, text: safeText };
     }
 
     if (mode === "zalo_oa") {
         if (!cfg.oaAccessToken || !cfg.oaRecipientId) {
-            return { ok: false, reason: "Chưa nhập Zalo OA Access Token hoặc User ID!", message: text };
+            return { ok: false, reason: "Chưa nhập Zalo OA Access Token hoặc User ID!", message: safeText };
         }
         const oaEndpoint = cfg.corsProxy || "https://openapi.zalo.me/v3.0/oa/message/cs";
         await fetch(oaEndpoint, {
             method: "POST",
+            keepalive: true,
             headers: {
                 "Content-Type": "application/json",
                 "access_token": cfg.oaAccessToken
             },
             body: JSON.stringify({
                 recipient: { user_id: cfg.oaRecipientId },
-                message: { text }
+                message: { text: safeText }
             })
-        });
-        return { ok: true, message: text, text };
+        }).catch(() => null);
+        return { ok: true, message: safeText, text: safeText };
     }
 
-    return { ok: false, reason: "Phương thức Zalo không hợp lệ.", message: text };
+    return { ok: false, reason: "Phương thức Zalo không hợp lệ.", message: safeText };
 }
 
 export function calcMaxCups(product, inventory) {
@@ -430,9 +455,18 @@ async function generateStockAlertMessage() {
 }
 
 /**
- * Tải danh sách đơn hàng của một ngày cụ thể (ưu tiên truy vấn theo dateKey, fallback nếu có đơn cũ chưa gắn dateKey).
+ * Truy vấn nhanh đơn hàng trong ngày bằng chỉ mục `dateKey == targetDateStr`,
+ * chỉ quét toàn bộ nếu có dữ liệu lịch sử cũ trước khi gắn `dateKey`.
  */
 async function fetchOrdersForDateVN(targetDateStr) {
+    try {
+        const indexedQ = query(collection(db, "orders"), where("dateKey", "==", targetDateStr));
+        const indexedSnap = await getDocs(indexedQ);
+        if (!indexedSnap.empty) {
+            return indexedSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+    } catch (_) {}
+
     const ordersSnap = await getDocs(collection(db, "orders"));
     return ordersSnap.docs
         .map(d => ({ id: d.id, ...d.data() }))
@@ -506,64 +540,145 @@ async function generateDailyReportMessage(targetDateStr = fmtDateVN()) {
 }
 
 /**
- * Đẩy thông báo Zalo cho đơn hàng mới ở chế độ bất đồng bộ (không chặn giao diện thanh toán của khách).
+ * Tạo nội dung tin nhắn Zalo chuẩn cho đơn hàng mới đến (0ms, không cần đọc lại toàn bộ database).
  */
-async function notifyNewOrderZaloAsync(orderData, verifiedItems, todayStr) {
+export function formatIncomingOrderZaloMessage(orderData, dailyStats = null, stockAlerts = []) {
+    const items = Array.isArray(orderData.items) ? orderData.items : [];
+    const totalOrderCups = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+    const itemLines = items.length
+        ? items.map((i, idx) => `  ${idx + 1}. ${i.name} x${i.quantity} — ${(Number(i.price || 0) * Number(i.quantity || 0)).toLocaleString("vi-VN")}đ`).join("\n")
+        : "  • (Không rõ món)";
+
+    const todayStr = orderData.dateKey || getOrderDateKeyVN(orderData) || fmtDateVN();
+    const lines = [
+        `🛎️ [MÊ ĐÁ] ĐƠN HÀNG MỚI #${String(orderData.queueNumber || 1).padStart(2, "0")}`,
+        `🧾 Mã đơn: #${orderData.orderId || orderData.id}`,
+        `🕒 Thời gian: ${orderData.createdAt || fmtDateTimeVN()}`,
+        `👤 Khách hàng: ${orderData.customerName || "Khách hàng"}`,
+        `🏷️ Hình thức: ${orderData.orderType || "Tại chỗ"}`,
+        `------------------------`,
+        `🧋 CHI TIẾT MÓN ĐẶT (${totalOrderCups} ly):`,
+        itemLines,
+        `💰 TỔNG THANH TOÁN: ${Number(orderData.total || 0).toLocaleString("vi-VN")} VNĐ`,
+        `📌 Trạng thái: ${orderData.status || "Chờ pha chế"}`
+    ];
+
+    if (dailyStats && Number.isFinite(dailyStats.dailyRevenue)) {
+        lines.push(
+            `========================`,
+            `📈 LŨY KẾ HÔM NAY (${todayStr}):`,
+            `• Tổng số đơn: ${dailyStats.dailyOrders || 1} đơn (${dailyStats.dailyCups || totalOrderCups} ly)`,
+            `• Doanh thu ngày: ${Number(dailyStats.dailyRevenue || 0).toLocaleString("vi-VN")} VNĐ`
+        );
+    }
+
+    if (Array.isArray(stockAlerts) && stockAlerts.length > 0) {
+        lines.push(
+            `========================`,
+            `⚠️ CẢNH BÁO KHO NGUYÊN LIỆU / MÓN:`,
+            ...stockAlerts
+        );
+    }
+
+    return lines.join("\n");
+}
+
+/**
+ * Kịch bản đẩy thông báo Zalo tự động cho đơn hàng mới đến:
+ * - Khởi chạy tức thì với dữ liệu đã có sẵn trong bộ nhớ từ giao dịch đặt đơn (0 lượt đọc dư thừa).
+ * - Đánh dấu `zaloNotified: true` lên đơn hàng và cập nhật bản xem trước trên trang Admin.
+ */
+async function dispatchIncomingOrderZalo(orderDocId, orderData, dailyStats, stockAlerts) {
+    try {
+        const cfg = await loadFullZaloSettings();
+        if (!cfg.enableAuto || !cfg.notifyOrderDaily) return { ok: false, skipped: true };
+
+        const filteredAlerts = (cfg.notifyLowStock || cfg.notifyOutProduct) ? stockAlerts : [];
+        const orderMsg = formatIncomingOrderZaloMessage(orderData, dailyStats, filteredAlerts);
+
+        const res = await sendMessageToZalo(orderMsg, "new_order", {
+            ...orderData,
+            dailyStats,
+            stockAlerts: filteredAlerts
+        });
+
+        if (res && res.ok) {
+            updateDoc(doc(db, "orders", orderDocId), {
+                zaloNotified: true,
+                zaloNotifiedAt: Date.now()
+            }).catch(() => {});
+
+            setDoc(doc(db, "config", "zalo"), {
+                lastOrderMessage: orderMsg,
+                lastOrderSentAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        }
+        return res;
+    } catch (err) {
+        console.warn("Không gửi được thông báo Zalo cho đơn mới:", err);
+        return { ok: false, reason: err.message || String(err) };
+    }
+}
+
+// Tập hợp các đơn đã được tiếp nhận xử lý Zalo trên phiên hiện tại (chống gửi trùng)
+const processedOrderZaloIds = new Set();
+
+/**
+ * Cơ chế dự phòng tự động tại POS / Quầy Bếp / Admin:
+ * Nếu khách hàng đóng trình duyệt quá nhanh khiến đơn mới có `zaloNotified === false`,
+ * màn hình Bếp hoặc Admin đang mở sẽ tự động tiếp quản và bắn thông báo Zalo ngay lập tức.
+ */
+export async function ensureOrderZaloNotified(order, liveAllOrders = [], liveInventory = [], liveProducts = []) {
+    if (!order || !order.id) return;
+    if (order.zaloNotified === true) {
+        processedOrderZaloIds.add(order.id);
+        return;
+    }
+    if (processedOrderZaloIds.has(order.id)) return;
+
+    // Chỉ tự động đẩy bù cho các đơn mới vừa phát sinh trong vòng 10 phút gần nhất
+    const orderMs = getOrderTimeMs(order);
+    if (!orderMs || (Date.now() - orderMs > 10 * 60 * 1000)) {
+        processedOrderZaloIds.add(order.id);
+        return;
+    }
+
+    processedOrderZaloIds.add(order.id);
+
     try {
         const cfg = await loadFullZaloSettings();
         if (!cfg.enableAuto || !cfg.notifyOrderDaily) return;
 
-        // Tải song song đơn hàng hôm nay + kho/sản phẩm (nếu cần cảnh báo kho)
-        const needStockCheck = cfg.notifyLowStock || cfg.notifyOutProduct;
-        const [todayOrders, invSnap, prodSnap] = await Promise.all([
-            fetchOrdersForDateVN(todayStr),
-            needStockCheck ? getDocs(collection(db, "inventory")) : Promise.resolve(null),
-            needStockCheck ? getDocs(collection(db, "products")) : Promise.resolve(null)
-        ]);
-
-        let dailyRev = 0, dailyCups = 0;
-        todayOrders.forEach(o => {
-            dailyRev += Number(o.total || 0);
-            if (Array.isArray(o.items)) {
-                o.items.forEach(it => { dailyCups += Number(it.quantity || 0); });
-            }
-        });
-
-        const itemLines = verifiedItems
-            .map(i => `  + ${i.name} x${i.quantity} (${(i.price * i.quantity).toLocaleString("vi-VN")}đ)`)
-            .join("\n");
-
-        const stockAlerts = [];
-        if (needStockCheck && invSnap && prodSnap) {
-            const allInv = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
-            const allProds = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-            if (cfg.notifyLowStock) {
-                allInv.filter(i => Number(i.quantity) <= 0).forEach(i => stockAlerts.push(`❌ Hết NL: ${i.name}`));
-                allInv.filter(i => Number(i.quantity) > 0 && Number(i.quantity) <= 50).forEach(i => stockAlerts.push(`⚠️ Sắp hết NL: ${i.name} (còn ${i.quantity} ${i.unit})`));
-            }
-            if (cfg.notifyOutProduct) {
-                allProds.filter(p => calcMaxCups(p, allInv) === 0).forEach(p => stockAlerts.push(`🚫 Hết món: ${p.name}`));
-            }
+        const todayStr = getOrderDateKeyVN(order) || fmtDateVN();
+        let dailyOrders = 0, dailyRevenue = 0, dailyCups = 0;
+        if (Array.isArray(liveAllOrders) && liveAllOrders.length > 0) {
+            liveAllOrders.forEach(o => {
+                if (getOrderDateKeyVN(o) === todayStr) {
+                    dailyOrders++;
+                    dailyRevenue += Number(o.total || 0);
+                    if (Array.isArray(o.items)) {
+                        o.items.forEach(it => { dailyCups += Number(it.quantity || 0); });
+                    }
+                }
+            });
         }
 
-        const orderMsg = [
-            `🧋 [MÊ ĐÁ] ĐƠN HÀNG MỚI #${orderData.queueNumber}`,
-            `🕒 Lúc: ${orderData.createdAt}`,
-            `👤 Khách: ${orderData.customerName} (${orderData.orderType})`,
-            `🧾 Mã đơn: #${orderData.orderId}`,
-            `------------------------`,
-            `Chi tiết món:`,
-            itemLines,
-            `💰 Thanh toán đơn này: ${orderData.total.toLocaleString("vi-VN")} VNĐ`,
-            `========================`,
-            `📈 Lũy kế hôm nay (${todayStr}): ${dailyRev.toLocaleString("vi-VN")} VNĐ (${todayOrders.length} đơn - ${dailyCups} ly)`,
-            ...(stockAlerts.length ? [`========================`, `⚠️ CẢNH BÁO KHO:`, ...stockAlerts] : [])
-        ].join("\n");
+        const stockAlerts = [];
+        if (cfg.notifyLowStock && Array.isArray(liveInventory)) {
+            liveInventory.filter(i => Number(i.quantity) <= 0).forEach(i => stockAlerts.push(`• ❌ Hết NL: ${i.name} (0 ${i.unit || ""})`));
+            liveInventory.filter(i => Number(i.quantity) > 0 && Number(i.quantity) <= 50).forEach(i => stockAlerts.push(`• ⚠️ Sắp hết NL: ${i.name} (còn ${i.quantity} ${i.unit || ""})`));
+        }
+        if (cfg.notifyOutProduct && Array.isArray(liveProducts) && Array.isArray(liveInventory) && liveInventory.length) {
+            liveProducts.filter(p => calcMaxCups(p, liveInventory) === 0).forEach(p => stockAlerts.push(`• 🚫 Hết món: ${p.name}`));
+        }
 
-        await sendMessageToZalo(orderMsg, "new_order", orderData);
-    } catch (err) {
-        console.warn("Không gửi được thông báo Zalo cho đơn mới:", err);
-    }
+        await dispatchIncomingOrderZalo(
+            order.id,
+            order,
+            dailyOrders > 0 ? { dailyOrders, dailyRevenue, dailyCups } : null,
+            stockAlerts
+        );
+    } catch (_) {}
 }
 
 // 6. Bộ định tuyến toàn bộ tác vụ thay thế hoàn toàn Cloud Functions
@@ -700,7 +815,6 @@ export async function callFn(name, payload = {}) {
                 return { summaryHour: cfg.summaryHour, nowHour, sent, errors };
             }
 
-            // 1. Kiểm tra và gửi cảnh báo tồn kho nếu có nguyên liệu / món hết
             if (cfg.notifyLowStock || cfg.notifyOutProduct) {
                 const stockInfo = await generateStockAlertMessage();
                 if (stockInfo.hasAlert) {
@@ -712,7 +826,6 @@ export async function callFn(name, payload = {}) {
                 }
             }
 
-            // 2. Gửi báo cáo tổng kết ngày nếu đã đến giờ hoặc khi bấm chạy ngay
             if (cfg.autoDailySummary) {
                 const rep = await generateDailyReportMessage(todayStr);
                 const r2 = await sendMessageToZalo(rep.msg, "daily_report");
@@ -735,12 +848,11 @@ export async function callFn(name, payload = {}) {
             const rawItems = Array.isArray(payload.items) ? payload.items : [];
             if (!rawItems.length) throw new Error("Giỏ hàng trống!");
 
-            // Tối ưu tốc độ: Chỉ đọc các món có trong giỏ hàng (thay vì tải toàn bộ collection products chứa ảnh Base64 nặng)
+            // 1. Tận dụng cache menu hoặc chỉ đọc đúng các sản phẩm trong đơn hàng
             const uniqueProdIds = [...new Set(rawItems.map(i => String(i.id || "").trim()).filter(Boolean))];
-            const [prodDocSnaps, finSnap] = await Promise.all([
-                Promise.all(uniqueProdIds.map(id => getDoc(doc(db, "products", id)).catch(() => null))),
-                getDoc(doc(db, "config", "finance")).catch(() => null)
-            ]);
+            const prodDocSnaps = await Promise.all(
+                uniqueProdIds.map(id => getDoc(doc(db, "products", id)).catch(() => null))
+            );
 
             const productsMap = {};
             prodDocSnaps.forEach((snap, idx) => {
@@ -752,6 +864,7 @@ export async function callFn(name, payload = {}) {
             });
 
             let calculatedTotal = 0;
+            let totalOrderCups = 0;
             const verifiedItems = [];
             const usedIngredients = {};
 
@@ -762,6 +875,7 @@ export async function callFn(name, payload = {}) {
                 const name = dbProd ? dbProd.name : (item.name || "Món nước");
 
                 calculatedTotal += price * qty;
+                totalOrderCups += qty;
                 verifiedItems.push({ id: item.id, name, price, quantity: qty });
 
                 const recipe = (dbProd && Array.isArray(dbProd.recipe))
@@ -774,33 +888,53 @@ export async function callFn(name, payload = {}) {
                 });
             }
 
-            // Chỉ tải những nguyên liệu thực sự cần trừ kho + cấp số thứ tự song song
+            // 2. Chạy song song: đọc nguyên liệu cần trừ + Transaction cấp số thứ tự & cộng dồn lũy kế ngày (1 RTT)
             const usedIngIds = Object.keys(usedIngredients);
             const todayStr = fmtDateVN();
             const queueRef = doc(db, "config", "queue");
 
-            const [ingSnaps, queueNumber] = await Promise.all([
+            const [ingSnaps, queueStats] = await Promise.all([
                 Promise.all(usedIngIds.map(ingId => getDoc(doc(db, "inventory", ingId)).catch(() => null))),
                 runTransaction(db, async (tx) => {
                     const qDoc = await tx.get(queueRef);
                     let nextNum = 1;
+                    let dailyOrders = 1;
+                    let dailyRevenue = calculatedTotal;
+                    let dailyCups = totalOrderCups;
+
                     if (qDoc.exists()) {
                         const qData = qDoc.data();
                         if (qData.date === todayStr) {
                             nextNum = (Number(qData.current) || 0) + 1;
+                            dailyOrders = (Number(qData.dailyOrders) || Number(qData.current) || 0) + 1;
+                            dailyRevenue = (Number(qData.dailyRevenue) || 0) + calculatedTotal;
+                            dailyCups = (Number(qData.dailyCups) || 0) + totalOrderCups;
                         }
                     }
-                    tx.set(queueRef, { date: todayStr, current: nextNum, updatedAt: Date.now() });
-                    return nextNum;
-                }).catch(() => Math.floor(100 + Math.random() * 900))
+
+                    const nextState = {
+                        date: todayStr,
+                        current: nextNum,
+                        dailyOrders,
+                        dailyRevenue,
+                        dailyCups,
+                        updatedAt: Date.now()
+                    };
+                    tx.set(queueRef, nextState, { merge: true });
+                    return nextState;
+                }).catch(() => ({
+                    current: Math.floor(100 + Math.random() * 900),
+                    dailyOrders: 1,
+                    dailyRevenue: calculatedTotal,
+                    dailyCups: totalOrderCups
+                }))
             ]);
 
+            const queueNumber = queueStats.current;
             const nowMs = Date.now();
             const createdAt = fmtDateTimeVN(new Date(nowMs));
             const orderDocId = "ord_" + nowMs;
 
-            // Lưu cả timestamp (Firestore ServerTimestamp) + createdAtMs (Number) + dateKey ("DD/MM/YYYY")
-            // để tương thích 100% với mọi bộ lọc ngày, orderBy("timestamp", "desc") và onSnapshot realtime!
             const orderData = {
                 orderId: payload.orderId || orderDocId,
                 customerName: payload.customerName || "Khách hàng",
@@ -813,31 +947,42 @@ export async function callFn(name, payload = {}) {
                 dateKey: todayStr,
                 createdAtMs: nowMs,
                 timestamp: serverTimestamp(),
-                zaloNotified: true
+                zaloNotified: false
             };
 
-            // Gom toàn bộ thao tác ghi (đơn hàng + trừ kho + cộng doanh thu) vào 1 Firestore Batch duy nhất
+            // 3. Gom toàn bộ thao tác ghi (đơn hàng + trừ kho + cộng doanh thu nguyên tử bằng increment) vào 1 Batch
             const batch = writeBatch(db);
             batch.set(doc(db, "orders", orderDocId), orderData);
 
+            const stockAlerts = [];
             ingSnaps.forEach((snap, idx) => {
                 if (snap && snap.exists()) {
                     const ingId = usedIngIds[idx];
-                    const curQty = Number(snap.data().quantity || 0);
+                    const ingData = snap.data();
+                    const curQty = Number(ingData.quantity || 0);
                     const newQty = Math.max(0, curQty - usedIngredients[ingId]);
                     batch.update(doc(db, "inventory", ingId), { quantity: newQty });
+
+                    if (newQty <= 0) {
+                        stockAlerts.push(`• ❌ Hết NL: ${ingData.name || ingId} (0 ${ingData.unit || ""})`);
+                    } else if (newQty <= 50) {
+                        stockAlerts.push(`• ⚠️ Sắp hết NL: ${ingData.name || ingId} (còn ${newQty} ${ingData.unit || ""})`);
+                    }
                 }
             });
 
-            const curRev = (finSnap && finSnap.exists()) ? Number(finSnap.data().totalRevenue || 0) : 0;
             batch.set(doc(db, "config", "finance"), {
-                totalRevenue: curRev + calculatedTotal
+                totalRevenue: increment(calculatedTotal)
             }, { merge: true });
 
-            await batch.commit();
+            // Đánh dấu đã xử lý trên máy hiện tại để tránh gửi trùng
+            processedOrderZaloIds.add(orderDocId);
 
-            // Đẩy thông báo Zalo trong nền (không chặn khách chờ phản hồi trên trang Checkout)
-            notifyNewOrderZaloAsync({ ...orderData, id: orderDocId }, verifiedItems, todayStr);
+            // Chạy song song commit Batch + bắn thông báo Zalo keepalive để giảm độ trễ về 0ms
+            await Promise.all([
+                batch.commit(),
+                dispatchIncomingOrderZalo(orderDocId, { ...orderData, id: orderDocId }, queueStats, stockAlerts)
+            ]);
 
             return { ok: true, total: calculatedTotal, queueNumber, orderId: orderData.orderId };
         }
@@ -856,4 +1001,5 @@ if (typeof window !== "undefined") {
     window.medaCallFn = callFn;
     window.medaGetOrderTimeMs = getOrderTimeMs;
     window.medaGetOrderDateKeyVN = getOrderDateKeyVN;
+    window.medaEnsureOrderZaloNotified = ensureOrderZaloNotified;
 }

@@ -300,16 +300,26 @@ function buildStockReport({ inventory, products }) {
   };
 }
 
+/* ---------------------------------------------- truy vấn đơn theo ngày (ưu tiên index dateKey) */
+async function getDailyOrders(day) {
+  try {
+    const snap = await db.collection('orders').where('dateKey', '==', day).get();
+    if (!snap.empty) return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  } catch (_) {}
+  const allSnap = await db.collection('orders').get();
+  return allSnap.docs
+    .map((d) => ({ ...d.data(), id: d.id }))
+    .filter((o) => o.dateKey === day || (o.createdAt && String(o.createdAt).includes(day)));
+}
+
 /* ---------------------------------------------- báo cáo doanh thu ngày */
 async function buildDailyReport(dateStr) {
-  const [ordersSnap, finSnap, stock] = await Promise.all([
-    db.collection('orders').get(),
+  const day = dateStr || dayKey();
+  const [todayOrders, finSnap, stock] = await Promise.all([
+    getDailyOrders(day),
     db.doc('config/finance').get(),
     loadStock()
   ]);
-  const orders = ordersSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
-  const day = dateStr || dayKey();
-  const todayOrders = orders.filter((o) => o.dateKey === day || (o.createdAt && String(o.createdAt).includes(day)));
 
   let revenue = 0, cups = 0, dineIn = 0, takeAway = 0;
   const summary = {};
@@ -335,7 +345,7 @@ async function buildDailyReport(dateStr) {
   const sold = Object.values(summary).sort((a, b) => b.qty - a.qty);
   const lines = [
     `📊 [${SHOP.toUpperCase()}] BÁO CÁO CHI TIẾT NGÀY ${day}`,
-    `🕒 Cập nhật lúc: ${new Date().toLocaleString('vi-VN')}`,
+    `🕒 Cập nhật lúc: ${dateTimeVN()}`,
     `========================`,
     `💰 1. SỐ TIỀN CHI TIẾT TRONG NGÀY:`,
     `• Doanh thu hôm nay: ${money(revenue)}`,
@@ -362,18 +372,34 @@ async function buildDailyReport(dateStr) {
   return { text: lines.join('\n'), revenue, cups, orderCount: todayOrders.length };
 }
 
-function buildNewOrderMessage(order, stock) {
-  const items = (Array.isArray(order.items) ? order.items : [])
-    .map((it) => `${it.name} x${it.quantity}`).join(' · ') || '(không rõ món)';
+function buildNewOrderMessage(order, stock, dailyStats = null) {
+  const itemsArr = Array.isArray(order.items) ? order.items : [];
+  let orderCups = 0;
+  const itemLines = itemsArr.map((it, idx) => {
+    const qty = Number(it.quantity) || 0;
+    const price = Number(it.price) || 0;
+    orderCups += qty;
+    return `${idx + 1}. ${it.name}: ${qty} ly x ${vn(price)}đ = ${money(price * qty)}`;
+  });
+
+  const todayStr = order.dateKey || dayKey();
+  const dailyOrders = dailyStats && dailyStats.dailyOrders ? dailyStats.dailyOrders : 1;
+  const dailyRevenue = dailyStats && dailyStats.dailyRevenue ? dailyStats.dailyRevenue : (Number(order.total) || 0);
+  const dailyCups = dailyStats && dailyStats.dailyCups ? dailyStats.dailyCups : orderCups;
 
   const lines = [
-    `🛎️ [${SHOP.toUpperCase()}] CÓ ĐƠN MỚI!`,
-    `🕒 ${new Date().toLocaleString('vi-VN')}`,
+    `🔔 [${SHOP.toUpperCase()}] ĐƠN HÀNG MỚI #${order.queueNumber}`,
+    `🕒 Thời gian: ${order.createdAt || dateTimeVN()}`,
+    `🧾 Mã đơn: #${order.orderId || 'N/A'}`,
+    `👤 Khách hàng: ${order.customerName || 'Khách lạ'} (${order.orderType || 'Tại chỗ'})`,
     `------------------------`,
-    `${order.queueNumber}. #${order.queueNumber} · ${order.orderType || 'Tại chỗ'} · ${order.customerName || 'Khách lạ'}`,
-    `   🧋 ${items}`,
-    `   💵 ${money(order.total)}`,
-    `   🕐 ${order.createdAt || ''} · Trạng thái: ${order.status || 'Mới'}`
+    `🧋 CHI TIẾT ĐƠN HÀNG (${orderCups} ly):`,
+    ...(itemLines.length ? itemLines : ['(không rõ món)']),
+    `💰 TỔNG ĐƠN NÀY: ${money(order.total)}`,
+    `========================`,
+    `📈 LŨY KẾ HÔM NAY (${todayStr}):`,
+    `• Tổng đơn hôm nay: ${dailyOrders} đơn (${dailyCups} ly)`,
+    `• Doanh thu tạm tính: ${money(dailyRevenue)}`
   ];
 
   const alerts = [];
@@ -381,9 +407,11 @@ function buildNewOrderMessage(order, stock) {
     const sr = buildStockReport(stock);
     if (sr.outProducts.length) alerts.push(...sr.outProducts);
     if (sr.outIngredients.length) alerts.push(...sr.outIngredients);
+    if (sr.lowProducts.length) alerts.push(...sr.lowProducts);
+    if (sr.lowIngredients.length) alerts.push(...sr.lowIngredients);
   }
   if (alerts.length) {
-    lines.push(`========================`, `⚠️ KHO HIỆN TẠI:`);
+    lines.push(`========================`, `⚠️ CẢNH BÁO TỒN KHO:`);
     lines.push(...alerts.slice(0, 12));
   }
   return lines.join('\n');
@@ -495,33 +523,7 @@ exports.placeOrder = onCall(async (req) => {
     await ref.set({ n: FieldValue.increment(1) }, { merge: true });
   }
 
-  // --- Cấp số thứ tự (transaction để không trùng) ---
-  const queue = await db.runTransaction(async (tx) => {
-    const ref = db.doc('system/counter');
-    const snap = await tx.get(ref);
-    const last = snap.exists ? Number(snap.data().lastQueue) || 0 : 0;
-    const next = last >= 99 ? 1 : last + 1;
-    tx.set(ref, { lastQueue: next }, { merge: true });
-    return next;
-  });
-
-  const nowMs = Date.now();
-  const todayStr = dayKey(new Date(nowMs));
-  const order = {
-    orderId: cleanStr(data.orderId, 20) || ('MD' + Math.floor(100000 + Math.random() * 900000)),
-    customerName, orderType, items, total, queueNumber: queue,
-    status: 'Chờ pha chế',
-    createdAt: dateTimeVN(new Date(nowMs)),
-    dateKey: todayStr,
-    createdAtMs: nowMs,
-    timestamp: FieldValue.serverTimestamp(),
-  };
-
-  // --- Ghi đơn + trừ kho + cộng doanh thu (1 batch, gộp nguyên liệu trùng) ---
-  const batch = db.batch();
-  const orderRef = db.collection('orders').doc('ord_' + nowMs);
-  batch.set(orderRef, order);
-
+  // --- Chuẩn bị danh sách nguyên liệu cần trừ ---
   const usedIngMap = new Map();
   for (const it of items) {
     for (const ri of (it.recipe || [])) {
@@ -530,13 +532,52 @@ exports.placeOrder = onCall(async (req) => {
       usedIngMap.set(ri.ingId, prev + (Number(ri.amount) || 0) * it.quantity);
     }
   }
-
   const ingIds = [...usedIngMap.keys()];
   const ingRefs = ingIds.map((id) => db.doc(`inventory/${id}`));
-  const [ingSnaps, finSnap] = await Promise.all([
-    ingRefs.length ? db.getAll(...ingRefs) : Promise.resolve([]),
-    db.doc('config/finance').get()
+
+  const nowMs = Date.now();
+  const todayStr = dayKey(new Date(nowMs));
+
+  // --- Cấp số thứ tự + đọc kho nguyên liệu song song ---
+  const [queue, ingSnaps] = await Promise.all([
+    db.runTransaction(async (tx) => {
+      const ref = db.doc('config/queue');
+      const snap = await tx.get(ref);
+      const qData = snap.exists ? snap.data() : {};
+      const isSameDay = qData.dateKey === todayStr;
+      const last = Number(qData.current || qData.lastQueue) || 0;
+      const next = (!isSameDay || last >= 99) ? 1 : last + 1;
+      const dailyOrders = (isSameDay ? (Number(qData.dailyOrders) || 0) : 0) + 1;
+      const dailyRevenue = (isSameDay ? (Number(qData.dailyRevenue) || 0) : 0) + total;
+      const dailyCups = (isSameDay ? (Number(qData.dailyCups) || 0) : 0) + totalCups;
+      tx.set(ref, {
+        current: next,
+        lastQueue: next,
+        dateKey: todayStr,
+        dailyOrders,
+        dailyRevenue,
+        dailyCups
+      }, { merge: true });
+      return next;
+    }),
+    ingRefs.length ? db.getAll(...ingRefs) : Promise.resolve([])
   ]);
+
+  const order = {
+    orderId: cleanStr(data.orderId, 20) || ('MD' + Math.floor(100000 + Math.random() * 900000)),
+    customerName, orderType, items, total, queueNumber: queue,
+    status: 'Chờ pha chế',
+    createdAt: dateTimeVN(new Date(nowMs)),
+    dateKey: todayStr,
+    createdAtMs: nowMs,
+    timestamp: FieldValue.serverTimestamp(),
+    zaloNotified: false,
+  };
+
+  // --- Ghi đơn + trừ kho + cộng doanh thu (1 batch atomic, 0 extra reads) ---
+  const batch = db.batch();
+  const orderRef = db.collection('orders').doc('ord_' + nowMs);
+  batch.set(orderRef, order);
 
   ingSnaps.forEach((snap, idx) => {
     if (!snap.exists) return;
@@ -547,11 +588,8 @@ exports.placeOrder = onCall(async (req) => {
   });
 
   const finRef = db.doc('config/finance');
-  const fin = finSnap.exists ? finSnap.data() : { fixedCosts: 0, ingredientCosts: 0, totalRevenue: 0 };
   batch.set(finRef, {
-    fixedCosts: Number(fin.fixedCosts) || 0,
-    ingredientCosts: Number(fin.ingredientCosts) || 0,
-    totalRevenue: (Number(fin.totalRevenue) || 0) + total,
+    totalRevenue: FieldValue.increment(total),
   }, { merge: true });
 
   await batch.commit();
@@ -572,17 +610,51 @@ exports.onOrderCreated = onDocumentCreated(
     if (!snap) return;
     const order = snap.data();
 
-    try {
-      await db.doc(`orders/${event.params.orderId}`)
-        .set({ zaloNotifiedAt: FieldValue.serverTimestamp() }, { merge: true });
+    // Tránh gửi trùng nếu trình duyệt POS đã gửi Zalo thành công
+    if (order.zaloNotified === true) {
+      logger.info(`Đơn ${event.params.orderId} đã được báo Zalo từ POS, bỏ qua.`);
+      return;
+    }
 
-      const cfg = await getZaloConfig();
+    try {
+      const todayStr = order.dateKey || dayKey();
+      const [cfg, stock, todayOrders] = await Promise.all([
+        getZaloConfig(),
+        loadStock(),
+        getDailyOrders(todayStr)
+      ]);
+
+      let dailyRevenue = 0, dailyCups = 0;
+      todayOrders.forEach((o) => {
+        dailyRevenue += Number(o.total) || 0;
+        (Array.isArray(o.items) ? o.items : []).forEach((it) => {
+          dailyCups += Number(it.quantity) || 0;
+        });
+      });
+      const dailyStats = {
+        dailyOrders: Math.max(1, todayOrders.length),
+        dailyRevenue: Math.max(Number(order.total) || 0, dailyRevenue),
+        dailyCups: Math.max(1, dailyCups)
+      };
+
+      const msg = buildNewOrderMessage(order, stock, dailyStats);
+      await db.doc('config/zalo').set({
+        lastOrderMessage: msg,
+        lastOrderSentAt: Date.now()
+      }, { merge: true });
+
       if (!cfg.enableAuto || !cfg.notifyOrderDaily) return;
 
-      const stock = await loadStock();
-      const res = await sendZalo(buildNewOrderMessage(order, stock));
-      if (!res.ok) logger.warn(`Đơn ${event.params.orderId}: gửi Zalo thất bại - ${res.reason}`);
-      else logger.info(`Đã báo đơn #${order.queueNumber} qua Zalo.`);
+      const res = await sendZalo(msg);
+      if (!res.ok) {
+        logger.warn(`Đơn ${event.params.orderId}: gửi Zalo thất bại - ${res.reason}`);
+      } else {
+        await db.doc(`orders/${event.params.orderId}`).set({
+          zaloNotified: true,
+          zaloNotifiedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+        logger.info(`Đã báo đơn #${order.queueNumber} qua Zalo.`);
+      }
     } catch (e) {
       logger.error('onOrderCreated lỗi', e);
       throw e;   // để Firestore retry

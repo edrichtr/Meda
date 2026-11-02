@@ -904,15 +904,32 @@
             callFn,
             getOrderTimeMs,
             getOrderDateKeyVN,
-            fmtDateVN
+            fmtDateVN,
+            ensureOrderZaloNotified
         } from "./assets/meda.js";
 
         // Biến toàn cục
         let globalProducts = [];
         let globalInventory = [];
         let globalOrders = [];
+        const ordersMap = new Map();
+        const inventoryMap = new Map();
+        const productsMap = new Map();
         let ordersUnsubscribe = null;
+        let inventoryUnsubscribe = null;
+        let productsUnsubscribe = null;
+        let financeUnsubscribe = null;
+        let zaloDocUnsubscribe = null;
         let zaloAutoIntervalId = null;
+
+        function stopAllRealtimeListeners() {
+            if (ordersUnsubscribe) { ordersUnsubscribe(); ordersUnsubscribe = null; }
+            if (inventoryUnsubscribe) { inventoryUnsubscribe(); inventoryUnsubscribe = null; }
+            if (productsUnsubscribe) { productsUnsubscribe(); productsUnsubscribe = null; }
+            if (financeUnsubscribe) { financeUnsubscribe(); financeUnsubscribe = null; }
+            if (zaloDocUnsubscribe) { zaloDocUnsubscribe(); zaloDocUnsubscribe = null; }
+            if (zaloAutoIntervalId) { clearInterval(zaloAutoIntervalId); zaloAutoIntervalId = null; }
+        }
 
         let globalZaloConfig = {
             mode: 'zalo_bot',
@@ -950,10 +967,7 @@
         window.closeModals = function() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
 
         // Dọn dẹp listener & timer khi đóng trang
-        window.addEventListener('beforeunload', () => {
-            if (ordersUnsubscribe) { ordersUnsubscribe(); ordersUnsubscribe = null; }
-            if (zaloAutoIntervalId) { clearInterval(zaloAutoIntervalId); zaloAutoIntervalId = null; }
-        });
+        window.addEventListener('beforeunload', stopAllRealtimeListeners);
 
         // ======== ĐIỀU HƯỚNG TAB TRONG TRANG QUẢN TRỊ ========
         window.switchAdminSection = function(sec) {
@@ -1212,8 +1226,7 @@
         }
 
         window.logoutAdmin = function() {
-            if (ordersUnsubscribe) { ordersUnsubscribe(); ordersUnsubscribe = null; }
-            if (zaloAutoIntervalId) { clearInterval(zaloAutoIntervalId); zaloAutoIntervalId = null; }
+            stopAllRealtimeListeners();
             medaLogout();
         }
 
@@ -1255,25 +1268,97 @@
             }
         }
 
-        // ======== ĐỒNG BỘ DỮ LIỆU & REALTIME ORDERS ========
+        // ======== ĐỒNG BỘ DỮ LIỆU & REALTIME ORDERS + KHO + TÀI CHÍNH ========
+        function syncOrdersArrayAndRender() {
+            const list = Array.from(ordersMap.values());
+            list.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
+            globalOrders = list;
+            window.renderOrdersAdmin();
+            updateDashboardKPIs();
+            const syncEl = $('lastSyncTimeText');
+            if (syncEl) syncEl.textContent = '🟢 Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
+        }
+
         function startRealtimeOrdersListener() {
             if (ordersUnsubscribe) {
                 ordersUnsubscribe();
                 ordersUnsubscribe = null;
             }
+            ordersMap.clear();
+            let isFirstSnapshot = true;
+
             const q = query(collection(db, "orders"));
             ordersUnsubscribe = onSnapshot(q, (snapshot) => {
-                const list = [];
-                snapshot.forEach(d => {
-                    list.push({ id: d.id, ...d.data() });
+                const newlyAddedOrders = [];
+
+                snapshot.docChanges().forEach(change => {
+                    const docId = change.doc.id;
+                    if (change.type === 'removed') {
+                        ordersMap.delete(docId);
+                    } else {
+                        const ord = { id: docId, ...change.doc.data() };
+                        ordersMap.set(docId, ord);
+                        if (change.type === 'added' && ord.status !== 'Hoàn thành' && ord.zaloNotified === false) {
+                            newlyAddedOrders.push(ord);
+                        }
+                    }
                 });
-                // Sắp xếp chuẩn xác đơn mới nhất lên đầu
-                list.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
-                globalOrders = list;
-                window.renderOrdersAdmin();
-                updateDashboardKPIs();
-                const syncEl = $('lastSyncTimeText');
-                if (syncEl) syncEl.textContent = '🟢 Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
+
+                syncOrdersArrayAndRender();
+
+                // Relay dự phòng: nếu đơn mới vừa vào mà chưa gửi Zalo, Admin tự động gửi bù với dữ liệu đã có trong RAM
+                if (!isFirstSnapshot && newlyAddedOrders.length > 0) {
+                    newlyAddedOrders.forEach(ord => {
+                        ensureOrderZaloNotified(ord, globalOrders, globalInventory, globalProducts);
+                    });
+                }
+                isFirstSnapshot = false;
+            });
+        }
+
+        function startRealtimeInventoryAndFinanceListeners() {
+            if (inventoryUnsubscribe) { inventoryUnsubscribe(); inventoryUnsubscribe = null; }
+            if (productsUnsubscribe) { productsUnsubscribe(); productsUnsubscribe = null; }
+            if (financeUnsubscribe) { financeUnsubscribe(); financeUnsubscribe = null; }
+            if (zaloDocUnsubscribe) { zaloDocUnsubscribe(); zaloDocUnsubscribe = null; }
+
+            inventoryUnsubscribe = onSnapshot(collection(db, "inventory"), (snap) => {
+                snap.docChanges().forEach(ch => {
+                    if (ch.type === 'removed') inventoryMap.delete(ch.doc.id);
+                    else inventoryMap.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.data().id || ch.doc.id });
+                });
+                globalInventory = Array.from(inventoryMap.values());
+                window.renderInventory();
+            });
+
+            productsUnsubscribe = onSnapshot(collection(db, "products"), (snap) => {
+                snap.docChanges().forEach(ch => {
+                    if (ch.type === 'removed') productsMap.delete(ch.doc.id);
+                    else productsMap.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id });
+                });
+                globalProducts = Array.from(productsMap.values());
+                window.renderProducts();
+            });
+
+            financeUnsubscribe = onSnapshot(doc(db, "config", "finance"), (snap) => {
+                if (!snap.exists()) return;
+                const finData = snap.data();
+                if ($('finRevenue')) $('finRevenue').value = finData.totalRevenue || 0;
+                if (document.activeElement !== $('finFixed') && $('finFixed')) $('finFixed').value = finData.fixedCosts || 0;
+                if (document.activeElement !== $('finIng') && $('finIng')) $('finIng').value = finData.ingredientCosts || 0;
+                window.calculateProfitUI();
+            });
+
+            zaloDocUnsubscribe = onSnapshot(doc(db, "config", "zalo"), (snap) => {
+                if (!snap.exists()) return;
+                const zData = snap.data();
+                if (zData.lastOrderMessage && $('zaloMessagePreview')) {
+                    $('zaloMessagePreview').textContent = zData.lastOrderMessage;
+                }
+                if (zData.lastDailySummaryDate) {
+                    globalZaloConfig.lastDailySummaryDate = zData.lastDailySummaryDate;
+                    updateZaloAutoInfoUI();
+                }
             });
         }
 
@@ -1329,9 +1414,14 @@
                     await setDoc(doc(db, "config", "zalo"), { zaloCodeHash: globalZaloConfig.zaloCodeHash }, { merge: true }).catch(() => {});
                 }
 
-                // 5. Tải Inventory & Products
-                globalInventory = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
-                globalProducts = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+                // 5. Tải Inventory & Products vào Map & Array
+                inventoryMap.clear();
+                invSnap.docs.forEach(d => inventoryMap.set(d.id, { ...d.data(), id: d.data().id || d.id }));
+                globalInventory = Array.from(inventoryMap.values());
+
+                productsMap.clear();
+                prodSnap.docs.forEach(d => productsMap.set(d.id, { ...d.data(), id: d.id }));
+                globalProducts = Array.from(productsMap.values());
 
                 window.renderInventory();
 
@@ -1343,8 +1433,9 @@
                 updateZaloBadgeUI();
                 updateZaloAutoInfoUI();
 
-                // 6. Kích hoạt lắng nghe đơn hàng realtime & lịch Zalo (chống tạo nhiều interval)
+                // 6. Kích hoạt lắng nghe đơn hàng, kho, tài chính realtime & lịch Zalo (chống tạo nhiều interval)
                 startRealtimeOrdersListener();
+                startRealtimeInventoryAndFinanceListeners();
                 startZaloAutomation();
 
             } catch (e) {
@@ -1477,18 +1568,37 @@
         }
 
         window.toggleOrderStatusAdmin = async function(orderDocId, newStatus) {
+            const existing = ordersMap.get(orderDocId);
+            const prevStatus = existing ? existing.status : null;
+            if (existing) {
+                existing.status = newStatus;
+                syncOrdersArrayAndRender();
+            }
             try {
                 await updateDoc(doc(db, "orders", orderDocId), { status: newStatus });
             } catch (e) {
+                if (existing && prevStatus) {
+                    existing.status = prevStatus;
+                    syncOrdersArrayAndRender();
+                }
                 alert("Không cập nhật được trạng thái đơn hàng!");
             }
         }
 
         window.deleteOrderAdmin = async function(orderDocId) {
             if (!confirm("Bạn có chắc muốn xóa đơn hàng này khỏi lịch sử?")) return;
+            const backup = ordersMap.get(orderDocId);
+            if (backup) {
+                ordersMap.delete(orderDocId);
+                syncOrdersArrayAndRender();
+            }
             try {
                 await deleteDoc(doc(db, "orders", orderDocId));
             } catch (e) {
+                if (backup) {
+                    ordersMap.set(orderDocId, backup);
+                    syncOrdersArrayAndRender();
+                }
                 alert("Lỗi khi xóa đơn hàng!");
             }
         }

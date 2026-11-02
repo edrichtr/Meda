@@ -1034,17 +1034,41 @@
         });
     </script>
 
-    <!-- TÍCH HỢP FIREBASE (TẢI SONG SONG - ĐÃ TỐI ƯU CACHE & DOM) -->
+    <!-- TÍCH HỢP FIREBASE (REALTIME 0MS SYNC - ĐÃ TỐI ƯU CACHE & DOM) -->
     <script type="module">
-        import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+        import { collection, getDocs, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
         import { db, ready as readyAnon, fmtDateTimeVN, fmtDateVN } from "./assets/meda.js";
 
         let cart = [];
         let globalProducts = [];
         let globalInventory = [];
+        let currentEventCfg = null;
         let menuRenderedOnce = false;
+        const posInventoryMap = new Map();
+        const posProductsMap = new Map();
+        let unsubPosInv = null;
+        let unsubPosProd = null;
+        let unsubPosEvent = null;
+
+        window.addEventListener('beforeunload', () => {
+            if (unsubPosInv) { unsubPosInv(); unsubPosInv = null; }
+            if (unsubPosProd) { unsubPosProd(); unsubPosProd = null; }
+            if (unsubPosEvent) { unsubPosEvent(); unsubPosEvent = null; }
+        });
+
+        function saveMenuSessionCache() {
+            try {
+                sessionStorage.setItem('meda_menu_cache', JSON.stringify({
+                    event: currentEventCfg,
+                    inventory: globalInventory,
+                    products: globalProducts,
+                    cachedAt: Date.now()
+                }));
+            } catch (_) {}
+        }
 
         function applyEventBanner(config) {
+            currentEventCfg = config || null;
             const bannerEl = document.getElementById('dynamicEventBanner');
             if (!bannerEl) return;
             if (config && config.isActive) {
@@ -1058,7 +1082,7 @@
         }
 
         async function loadDataFromCloud() {
-            // 1. Hiển thị tức thì từ sessionStorage nếu đã có bộ nhớ đệm
+            // 1. Hiển thị tức thì (0ms) từ sessionStorage nếu đã có bộ nhớ đệm
             try {
                 const cachedRaw = sessionStorage.getItem('meda_menu_cache');
                 if (cachedRaw) {
@@ -1077,34 +1101,44 @@
                 // Phải đăng nhập ẩn danh trước khi đọc dữ liệu (Security Rules yêu cầu)
                 await readyAnon();
 
-                const [eventSnap, invSnap, prodSnap] = await Promise.all([
-                    getDoc(doc(db, "config", "event")),
-                    getDocs(collection(db, "inventory")),
-                    getDocs(collection(db, "products"))
-                ]);
+                // 2. Đăng ký lắng nghe Realtime (0ms delay qua IndexedDB multi-tab cache)
+                if (unsubPosEvent) unsubPosEvent();
+                unsubPosEvent = onSnapshot(doc(db, "config", "event"), (snap) => {
+                    applyEventBanner(snap.exists() ? snap.data() : null);
+                    saveMenuSessionCache();
+                });
 
-                const eventCfg = eventSnap.exists() ? eventSnap.data() : null;
-                applyEventBanner(eventCfg);
+                if (unsubPosInv) unsubPosInv();
+                unsubPosInv = onSnapshot(collection(db, "inventory"), (snap) => {
+                    snap.docChanges().forEach(ch => {
+                        if (ch.type === 'removed') posInventoryMap.delete(ch.doc.id);
+                        else posInventoryMap.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.data().id || ch.doc.id });
+                    });
+                    globalInventory = Array.from(posInventoryMap.values());
+                    saveMenuSessionCache();
+                    if (menuRenderedOnce) {
+                        updateMenuStockOnly();
+                    } else if (globalProducts.length > 0) {
+                        renderMenu(true);
+                    }
+                });
 
-                globalInventory = invSnap.empty
-                    ? []
-                    : invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
-
-                globalProducts = prodSnap.empty
-                    ? []
-                    : prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-
-                try {
-                    sessionStorage.setItem('meda_menu_cache', JSON.stringify({
-                        event: eventCfg,
-                        inventory: globalInventory,
-                        products: globalProducts,
-                        cachedAt: Date.now()
-                    }));
-                } catch (_) {}
-
-                renderMenu(true);
-                updateCartUI();
+                if (unsubPosProd) unsubPosProd();
+                unsubPosProd = onSnapshot(collection(db, "products"), (snap) => {
+                    snap.docChanges().forEach(ch => {
+                        if (ch.type === 'removed') posProductsMap.delete(ch.doc.id);
+                        else posProductsMap.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id });
+                    });
+                    globalProducts = Array.from(posProductsMap.values());
+                    saveMenuSessionCache();
+                    renderMenu(true);
+                    updateCartUI();
+                }, (error) => {
+                    console.error("Lỗi đồng bộ thực đơn:", error);
+                    if (!globalProducts.length) {
+                        document.getElementById('productsGrid').innerHTML = '<div style="color:red; grid-column: 1/-1;">Lỗi kết nối Đám mây. Vui lòng tải lại trang.</div>';
+                    }
+                });
             } catch (error) {
                 console.error("Lỗi tải dữ liệu:", error);
                 if (!globalProducts.length) {
