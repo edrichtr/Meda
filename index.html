@@ -132,17 +132,186 @@
         .hero-content h1 { font-family: var(--font-heading); font-size: 3.5rem; letter-spacing: 2px; margin-bottom: 15px; color: #f6f9d0; text-shadow: 2px 4px 10px rgba(0,0,0,0.5); display: inline-block; padding: 0 8px;}
         .hero-content p { font-size: 1.2rem; color: #E8DFC8; font-style: italic; letter-spacing: 1px; font-family: var(--font-heading); display: inline-block; padding: 0 6px;}
 
-        /* --- 4. ANNOUNCEMENT BAR (SỰ KIỆN) --- */
+        /* --- 4. ANNOUNCEMENT BAR & MODULE SỰ KIỆN ĐẶC BIỆT (INJECTED TỪ SUKIEN.HTML) --- */
         #dynamicEventBanner {
-            background-color: var(--accent); color: rgb(5, 5, 5); padding: 12px 20px;
+            background-color: var(--accent); color: #FFFFFF; padding: 12px 24px;
             display: none; justify-content: center; align-items: center; gap: 15px;
-            box-shadow: 0 4px 10px rgba(200, 90, 50, 0.2); position: relative; z-index: 5;
+            box-shadow: 0 4px 14px rgba(48, 35, 29, 0.16); position: relative; z-index: 5;
         }
-        .event-content { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; justify-content: center;}
-        .event-content h3 { color: #fa3c03; font-family: var(--font-body); font-size: 1rem; font-weight: 700; text-transform: uppercase; margin: 0; display: flex; align-items: center; gap: 8px;}
-        .event-badge { background: #FFF; color: var(--accent); padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; animation: pulseBadge 2s infinite; }
+        .event-content { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;}
+        .event-content h3 { color: inherit; font-family: var(--font-body); font-size: 1rem; font-weight: 800; text-transform: uppercase; margin: 0; display: flex; align-items: center; gap: 8px;}
+        .event-badge { background: #FFF; color: var(--accent); padding: 3px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 800; animation: pulseBadge 2s infinite; }
         @keyframes pulseBadge { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); } 70% { box-shadow: 0 0 0 6px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
-        .event-content p { font-size: 0.95rem; font-weight: 500; margin: 0; }
+        .event-content p { font-size: 0.95rem; font-weight: 500; margin: 0; opacity: 0.95; }
+        .event-banner-cta {
+            background: rgba(255,255,255,0.22); color: inherit; border: 1px solid rgba(255,255,255,0.45);
+            padding: 5px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+            cursor: pointer; text-decoration: none; transition: 0.2s;
+        }
+        .event-banner-cta:hover { background: rgba(255,255,255,0.35); transform: translateY(-1px); }
+
+        /* KHU VỰC SỰ KIỆN ĐẶC BIỆT (SPOTLIGHT SECTION) */
+        #specialEventSection {
+            display: none; max-width: 1300px; margin: 2.8rem auto 0; padding: 0 1.5rem;
+            position: relative; z-index: 4;
+        }
+        .event-spotlight-card {
+            border-radius: 24px; padding: 2.4rem; color: #FFF;
+            position: relative; overflow: hidden;
+            box-shadow: 0 18px 42px rgba(48, 35, 29, 0.16);
+            border: 1px solid rgba(255,255,255,0.18);
+        }
+        .event-spotlight-card::before {
+            content: ''; position: absolute; top: -80px; right: -80px;
+            width: 280px; height: 280px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 70%);
+            pointer-events: none;
+        }
+        .theme-warm-terracotta { background: linear-gradient(135deg, #30231D 0%, #7C361D 52%, #C85A32 100%); }
+        .theme-forest-healing { background: linear-gradient(135deg, #14281D 0%, #244F38 52%, #3B7A57 100%); }
+        .theme-royal-gold { background: linear-gradient(135deg, #2A1C11 0%, #6B471B 52%, #B8860B 100%); }
+        .theme-festive-crimson { background: linear-gradient(135deg, #430D15 0%, #861B26 52%, #C62828 100%); }
+        .theme-night-acoustic { background: linear-gradient(135deg, #121626 0%, #262E4D 52%, #455078 100%); }
+
+        .ev-spotlight-grid {
+            display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2rem; align-items: center;
+        }
+        .ev-spotlight-grid.no-image {
+            grid-template-columns: 1fr;
+        }
+        .ev-tag-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+        .ev-tag-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.16); backdrop-filter: blur(6px);
+            padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+            border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.5px;
+        }
+        .ev-offer-pill {
+            background: #FFD54F; color: #30231D; padding: 5px 14px;
+            border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+        }
+        .ev-main-title {
+            font-family: var(--font-heading); font-size: 2.1rem; font-weight: 700;
+            line-height: 1.28; margin-bottom: 12px; color: #FFF9EB;
+        }
+        .ev-main-subtitle {
+            font-size: 1rem; line-height: 1.65; color: rgba(255,255,255,0.9);
+            margin-bottom: 18px; max-width: 760px;
+        }
+        .ev-meta-bar {
+            display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 18px;
+        }
+        .ev-voucher-box {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: rgba(0,0,0,0.3); border: 1.5px dashed rgba(255,213,79,0.75);
+            padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: 0.2s;
+        }
+        .ev-voucher-box:hover { background: rgba(0,0,0,0.42); transform: translateY(-1px); }
+        .ev-voucher-code { font-size: 1.05rem; font-weight: 800; color: #FFD54F; letter-spacing: 1.2px; }
+        .ev-voucher-copy-btn {
+            background: #FFF; color: var(--primary); padding: 3px 10px;
+            border-radius: 6px; font-size: 0.74rem; font-weight: 800;
+        }
+        .ev-countdown-row { display: inline-flex; gap: 8px; align-items: center; }
+        .ev-cd-item {
+            background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 58px;
+        }
+        .ev-cd-item strong { display: block; font-size: 1.15rem; font-weight: 800; color: #FFD54F; line-height: 1.1; }
+        .ev-cd-item span { font-size: 0.68rem; text-transform: uppercase; opacity: 0.85; }
+
+        .ev-perks-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px; margin-top: 16px;
+        }
+        .ev-perk-item {
+            background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(4px);
+        }
+        .ev-perk-item strong { display: block; font-size: 0.9rem; color: #FFE082; margin-bottom: 4px; }
+        .ev-perk-item span { font-size: 0.82rem; color: rgba(255,255,255,0.88); line-height: 1.4; display: block; }
+
+        .ev-poster-wrap img {
+            width: 100%; max-height: 340px; object-fit: cover;
+            border-radius: 18px; border: 3px solid rgba(255,255,255,0.28);
+            box-shadow: 0 14px 32px rgba(0,0,0,0.3);
+        }
+
+        .ev-featured-block {
+            margin-top: 22px; padding-top: 18px;
+            border-top: 1px solid rgba(255,255,255,0.18);
+        }
+        .ev-featured-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+        }
+        .ev-featured-header h4 {
+            font-family: var(--font-heading); font-size: 1.08rem; color: #FFE082;
+        }
+        .ev-featured-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px;
+        }
+        .ev-feat-card {
+            background: rgba(255,255,255,0.96); color: var(--primary);
+            border-radius: 14px; padding: 10px 12px;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+        }
+        .ev-feat-card:hover { transform: translateY(-3px); }
+        .ev-feat-card img {
+            width: 58px; height: 58px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+        }
+        .ev-feat-info { flex: 1; min-width: 0; }
+        .ev-feat-info strong {
+            display: block; font-family: var(--font-heading); font-size: 0.9rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .ev-feat-info .ev-feat-price { color: var(--accent); font-weight: 800; font-size: 0.86rem; }
+        .ev-feat-btn {
+            background: var(--accent); color: #FFF; border: none;
+            padding: 7px 11px; border-radius: 8px; font-weight: 700;
+            font-size: 0.76rem; cursor: pointer; white-space: nowrap; transition: 0.2s;
+        }
+        .ev-feat-btn:hover:not(:disabled) { background: var(--accent-hover); }
+        .ev-feat-btn:disabled { background: #D3C9C1; cursor: not-allowed; }
+
+        .ev-cta-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: #FFFFFF; color: var(--primary);
+            font-weight: 800; font-size: 0.92rem; padding: 12px 24px;
+            border-radius: 999px; border: none; cursor: pointer;
+            margin-top: 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+            transition: all 0.2s ease; text-decoration: none;
+        }
+        .ev-cta-btn:hover { transform: translateY(-2px); background: #FFF8E1; }
+
+        /* POPUP CHÀO MỪNG SỰ KIỆN (WELCOME MODAL) */
+        #eventPopupOverlay {
+            position: fixed; inset: 0; background: rgba(30, 20, 15, 0.72);
+            backdrop-filter: blur(4px); z-index: 10005;
+            display: none; justify-content: center; align-items: center; padding: 1.2rem;
+        }
+        .event-popup-modal {
+            background: var(--card-bg); border-radius: 22px; max-width: 460px; width: 100%;
+            overflow: hidden; box-shadow: 0 25px 65px rgba(0,0,0,0.45);
+            border: 2px solid var(--border); text-align: center; position: relative;
+            animation: eventPopupZoom 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes eventPopupZoom {
+            from { transform: scale(0.86) translateY(15px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .event-popup-close {
+            position: absolute; top: 12px; right: 12px; width: 34px; height: 34px;
+            border-radius: 50%; border: none; background: rgba(0,0,0,0.55);
+            color: #FFF; font-size: 1rem; font-weight: 700; cursor: pointer; z-index: 2;
+        }
+        .ambient-emoji {
+            position: absolute; pointer-events: none; user-select: none;
+            font-size: 16px; animation: falling linear infinite;
+        }
 
         /* --- 5. MASCOT CỤ RÙA (BÒ TRÊN MỌI VIỀN CHỮ, LOGO, KHUNG ẢNH - KHÔNG CẦN ĐI THEO CUỘN TRANG) --- */
         /* QUAN TRỌNG: position: absolute giúp rùa gắn vào tọa độ trang web (không đi theo màn hình cuộn)
@@ -362,11 +531,14 @@
             .top-nav { padding: 1rem; flex-direction: column; gap: 10px;}
             .hero-content h1 { font-size: 2.5rem; }
             .cart-sidebar { width: 100%; right: -100%; }
+            .ev-spotlight-grid { grid-template-columns: 1fr; gap: 1.2rem; }
+            .event-spotlight-card { padding: 1.5rem 1.25rem; }
+            .ev-main-title { font-size: 1.55rem; }
         }
     </style>
 </head>
 <body>
-    <!-- HIỆU ỨNG MÔI TRƯỜNG: Noise Film & Lá Rơi -->
+    <!-- HIỆU ỨNG MÔI TRƯỜNG: Noise Film & Lá Rơi / Hiệu Ứng Mùa -->
     <div class="film-grain"></div>
     <div class="falling-leaves" id="leavesContainer"></div>
 
@@ -378,6 +550,7 @@
     <nav class="top-nav">
         <div class="nav-brand">MÊ ĐÁ</div>
         <div class="nav-links">
+            <a href="sukien.html" class="nav-link" style="background: rgba(200,90,50,0.65); border-color: rgba(255,255,255,0.4);">🎉 Sự Kiện</a>
             <a href="donhang.html" class="nav-link">👨‍🍳 Quầy Bếp</a>
             <a href="admin.html" class="nav-link">⚙️ Quản Trị</a>
         </div>
@@ -393,11 +566,12 @@
         </div>
     </section>
 
-    <!-- Thanh thông báo ngang -->
+    <!-- Thanh thông báo ngang (Được quản lý từ sukien.html & admin.html) -->
     <div id="dynamicEventBanner">
         <div class="event-content">
-            <h3><span class="event-badge">HOT</span> <span id="evTitleRender">Sự Kiện</span></h3>
+            <h3><span class="event-badge" id="evBadgeRender">HOT</span> <span id="evTitleRender">Sự Kiện</span></h3>
             <p id="evDescRender">Nội dung</p>
+            <a href="#specialEventSection" id="evBannerCtaBtn" class="event-banner-cta" onclick="window.scrollToEventOrMenu(event)" style="display:none;">Khám phá ngay ↓</a>
         </div>
     </div>
 
@@ -410,8 +584,76 @@
         </div>
     </div>
 
+    <!-- KHU VỰC SỰ KIỆN ĐẶC BIỆT (INJECTED TỪ SUKIEN.HTML) -->
+    <section id="specialEventSection">
+        <div id="eventSpotlightCard" class="event-spotlight-card theme-warm-terracotta">
+            <div id="evSpotlightGrid" class="ev-spotlight-grid no-image">
+                <div>
+                    <div class="ev-tag-row">
+                        <span class="ev-tag-pill" id="evSecTagRender">✨ SỰ KIỆN ĐẶC BIỆT TẠI MÊ ĐÁ</span>
+                        <span class="ev-offer-pill" id="evSecOfferRender" style="display:none;">ƯU ĐÃI ĐẶC BIỆT</span>
+                    </div>
+                    <h2 class="ev-main-title" id="evSecTitleRender">Trạm Dừng Chân Chữa Lành</h2>
+                    <p class="ev-main-subtitle" id="evSecSubtitleRender"></p>
+
+                    <div class="ev-meta-bar">
+                        <div id="evSecVoucherBox" class="ev-voucher-box" style="display:none;" onclick="window.copyEventPromoCode()" title="Bấm để sao chép mã ưu đãi">
+                            <span style="font-size:0.84rem; opacity:0.92;">🎟 Mã ưu đãi:</span>
+                            <span class="ev-voucher-code" id="evSecPromoCodeRender">MEDA20</span>
+                            <span class="ev-voucher-copy-btn" id="evSecCopyBtnText">Sao chép</span>
+                        </div>
+                        <div id="evSecCountdownBox" class="ev-countdown-row" style="display:none;">
+                            <div class="ev-cd-item"><strong id="evCdDays">00</strong><span>Ngày</span></div>
+                            <div class="ev-cd-item"><strong id="evCdHours">00</strong><span>Giờ</span></div>
+                            <div class="ev-cd-item"><strong id="evCdMins">00</strong><span>Phút</span></div>
+                            <div class="ev-cd-item"><strong id="evCdSecs">00</strong><span>Giây</span></div>
+                        </div>
+                    </div>
+
+                    <div id="evSecPerksGrid" class="ev-perks-grid" style="display:none;"></div>
+
+                    <button type="button" id="evSecCtaBtn" class="ev-cta-btn" onclick="document.getElementById('menuSectionContainer').scrollIntoView({behavior:'smooth'})">
+                        Thưởng Thức Ngay ↓
+                    </button>
+                </div>
+                <div class="ev-poster-wrap" id="evSecPosterWrap" style="display:none;">
+                    <img id="evSecPosterImg" src="" alt="Sự kiện Mê Đá">
+                </div>
+            </div>
+
+            <!-- Danh sách món nổi bật trong sự kiện -->
+            <div id="evSecFeaturedBlock" class="ev-featured-block" style="display:none;">
+                <div class="ev-featured-header">
+                    <h4>🧋 Món Ngon Tâm Điểm Trong Sự Kiện</h4>
+                    <span style="font-size:0.8rem; opacity:0.88;">Bấm "+ Thêm Vào Giỏ" để thưởng thức ngay</span>
+                </div>
+                <div id="evSecFeaturedGrid" class="ev-featured-grid"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- POPUP CHÀO MỪNG SỰ KIỆN (INJECTED TỪ SUKIEN.HTML) -->
+    <div id="eventPopupOverlay" onclick="if(event.target===this) window.closeEventPopup()">
+        <div class="event-popup-modal">
+            <button type="button" class="event-popup-close" onclick="window.closeEventPopup()">✕</button>
+            <img id="evPopImgRender" src="" alt="Sự kiện Mê Đá" style="display:none; width:100%; max-height:210px; object-fit:cover;">
+            <div style="padding: 1.75rem 1.5rem;">
+                <span id="evPopBadgeRender" style="display:inline-block; background:#FFF3E0; color:var(--accent); font-weight:800; font-size:0.76rem; padding:4px 12px; border-radius:99px; margin-bottom:10px;">🎁 QUÀ TẶNG TỪ MÊ ĐÁ</span>
+                <h3 id="evPopTitleRender" style="font-family:var(--font-heading); font-size:1.4rem; color:var(--primary); margin-bottom:8px;">Chào mừng bạn đến với Mê Đá!</h3>
+                <p id="evPopContentRender" style="font-size:0.92rem; color:var(--text-muted); margin-bottom:16px; line-height:1.55;"></p>
+                <div id="evPopVoucherWrap" style="display:none; background:#FAF6F1; border:1.5px dashed var(--accent); padding:9px 14px; border-radius:10px; margin-bottom:16px; cursor:pointer;" onclick="window.copyEventPromoCode()">
+                    <span style="font-size:0.82rem; color:var(--text-muted);">Mã ưu đãi (Bấm để lưu): </span>
+                    <strong id="evPopPromoRender" style="color:var(--accent); font-size:1rem; letter-spacing:1px;">MEDA20</strong>
+                </div>
+                <button type="button" id="evPopCtaBtnRender" class="btn-checkout" style="padding:13px; font-size:0.98rem;" onclick="window.acceptEventPopupCta()">
+                    Nhận Ưu Đãi &amp; Xem Menu Ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Khu vực Menu chính -->
-    <div class="container">
+    <div class="container" id="menuSectionContainer">
         <div class="section-header">
             <h2 class="menu-title">Câu Chuyện Đồ Uống</h2>
         </div>
@@ -577,6 +819,7 @@
                 { sel: '.nav-brand', kind: 'text' },
                 { sel: '.nav-link', kind: 'text' },
                 { sel: '#dynamicEventBanner', kind: 'text' },
+                { sel: '#eventSpotlightCard', kind: 'card' },
                 { sel: '.menu-title', kind: 'text' },
                 { sel: '.product-card', kind: 'card' },
                 { sel: '.product-img-wrapper', kind: 'card' },
@@ -1050,10 +1293,14 @@
         let unsubPosProd = null;
         let unsubPosEvent = null;
 
+        let countdownIntervalId = null;
+        let lastAppliedAmbient = 'default';
+
         window.addEventListener('beforeunload', () => {
             if (unsubPosInv) { unsubPosInv(); unsubPosInv = null; }
             if (unsubPosProd) { unsubPosProd(); unsubPosProd = null; }
             if (unsubPosEvent) { unsubPosEvent(); unsubPosEvent = null; }
+            if (countdownIntervalId) { clearInterval(countdownIntervalId); countdownIntervalId = null; }
         });
 
         function saveMenuSessionCache() {
@@ -1067,17 +1314,283 @@
             } catch (_) {}
         }
 
+        function applyAmbientParticles(effectType = 'default') {
+            if (lastAppliedAmbient === effectType) return;
+            lastAppliedAmbient = effectType;
+            const container = document.getElementById('leavesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const symbolMap = {
+                sakura: ['🌸', '🌺', '💮'],
+                snow: ['❄️', '❅', '❆'],
+                sparkles: ['✨', '⭐', '🌟'],
+                hearts: ['🧡', '💛', '✨']
+            };
+            const symbols = symbolMap[effectType];
+
+            for (let i = 0; i < 20; i++) {
+                const el = document.createElement('div');
+                if (!symbols) {
+                    el.className = 'leaf';
+                } else {
+                    el.className = 'ambient-emoji';
+                    el.textContent = symbols[i % symbols.length];
+                }
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.animationDuration = (Math.random() * 8 + 6) + 's';
+                el.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(el);
+            }
+        }
+
+        function startEventCountdownTimer(endStr) {
+            if (countdownIntervalId) {
+                clearInterval(countdownIntervalId);
+                countdownIntervalId = null;
+            }
+            const box = document.getElementById('evSecCountdownBox');
+            if (!box || !endStr) {
+                if (box) box.style.display = 'none';
+                return;
+            }
+            const targetMs = new Date(endStr).getTime();
+            if (!Number.isFinite(targetMs) || targetMs <= Date.now()) {
+                box.style.display = 'none';
+                return;
+            }
+            box.style.display = 'inline-flex';
+            const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+            const tick = () => {
+                const diff = targetMs - Date.now();
+                if (diff <= 0) {
+                    box.style.display = 'none';
+                    clearInterval(countdownIntervalId);
+                    countdownIntervalId = null;
+                    return;
+                }
+                document.getElementById('evCdDays').textContent = pad(diff / 86400000);
+                document.getElementById('evCdHours').textContent = pad((diff % 86400000) / 3600000);
+                document.getElementById('evCdMins').textContent = pad((diff % 3600000) / 60000);
+                document.getElementById('evCdSecs').textContent = pad((diff % 60000) / 1000);
+            };
+            tick();
+            countdownIntervalId = setInterval(tick, 1000);
+        }
+
+        function renderFeaturedEventProducts() {
+            const block = document.getElementById('evSecFeaturedBlock');
+            const grid = document.getElementById('evSecFeaturedGrid');
+            if (!block || !grid) return;
+            if (!currentEventCfg || !currentEventCfg.sectionActive || !Array.isArray(currentEventCfg.featuredProductIds) || currentEventCfg.featuredProductIds.length === 0) {
+                block.style.display = 'none';
+                return;
+            }
+            const featIds = new Set(currentEventCfg.featuredProductIds);
+            const featList = globalProducts.filter(p => featIds.has(p.id));
+            if (featList.length === 0) {
+                block.style.display = 'none';
+                return;
+            }
+            block.style.display = 'block';
+            grid.innerHTML = featList.map(p => {
+                const maxCups = calculateMaxCups(p, globalInventory);
+                const inCart = cart.find(ci => ci.id === p.id);
+                const cartQty = inCart ? inCart.quantity : 0;
+                const availableCups = maxCups - cartQty;
+                const isOut = availableCups <= 0;
+
+                return `<div class="ev-feat-card">
+                    <img src="${p.image || ''}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/80?text=Me+Da'">
+                    <div class="ev-feat-info">
+                        <strong>${p.name}</strong>
+                        <div class="ev-feat-price">${Number(p.price || 0).toLocaleString('vi-VN')} đ</div>
+                        <div style="font-size:0.72rem; color:${isOut ? 'var(--red)' : 'var(--green)'}; font-weight:600;">
+                            ${isOut ? 'Tạm hết món' : `Còn ${availableCups} ly`}
+                        </div>
+                    </div>
+                    <button type="button" class="ev-feat-btn" ${isOut ? 'disabled' : ''} onclick="window.addToCart('${p.id}')">
+                        ${isOut ? 'Hết món' : '+ Thêm Vào Giỏ'}
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        window.copyEventPromoCode = function() {
+            const code = currentEventCfg && currentEventCfg.promoCode ? currentEventCfg.promoCode : '';
+            if (!code) return;
+            navigator.clipboard.writeText(code).catch(() => {});
+            const btnText = document.getElementById('evSecCopyBtnText');
+            if (btnText) {
+                btnText.textContent = '✓ Đã lưu mã!';
+                setTimeout(() => { btnText.textContent = 'Sao chép'; }, 2200);
+            }
+            alert(`🎟 Đã sao chép mã ưu đãi "${code}"! Hãy đọc mã hoặc ghi kèm tên khi thanh toán nhé.`);
+        };
+
+        window.closeEventPopup = function() {
+            const pop = document.getElementById('eventPopupOverlay');
+            if (pop) pop.style.display = 'none';
+        };
+
+        window.acceptEventPopupCta = function() {
+            window.closeEventPopup();
+            const sec = document.getElementById('specialEventSection');
+            if (sec && sec.style.display !== 'none') {
+                sec.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                const menu = document.getElementById('menuSectionContainer');
+                if (menu) menu.scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+
+        window.scrollToEventOrMenu = function(e) {
+            if (e) e.preventDefault();
+            window.acceptEventPopupCta();
+        };
+
         function applyEventBanner(config) {
             currentEventCfg = config || null;
             const bannerEl = document.getElementById('dynamicEventBanner');
-            if (!bannerEl) return;
-            if (config && config.isActive) {
-                document.getElementById('evTitleRender').textContent = config.title || 'Sự Kiện';
-                document.getElementById('evDescRender').textContent = config.desc || '';
-                bannerEl.style.backgroundColor = config.bgColor === '#FFEBE6' ? 'var(--accent)' : config.bgColor;
-                bannerEl.style.display = 'flex';
-            } else {
-                bannerEl.style.display = 'none';
+            const secEl = document.getElementById('specialEventSection');
+            const popEl = document.getElementById('eventPopupOverlay');
+
+            // 1. Hiệu ứng không gian theo mùa
+            applyAmbientParticles((config && config.ambientEffect) ? config.ambientEffect : 'default');
+
+            // 2. Thanh thông báo ngang (Top Announcement Banner)
+            if (bannerEl) {
+                if (config && config.isActive) {
+                    document.getElementById('evBadgeRender').textContent = config.badgeText || 'HOT';
+                    document.getElementById('evTitleRender').textContent = config.title || 'Sự Kiện';
+                    document.getElementById('evDescRender').textContent = config.desc || '';
+                    bannerEl.style.backgroundColor = (!config.bgColor || config.bgColor === '#FFEBE6') ? 'var(--accent)' : config.bgColor;
+                    bannerEl.style.color = config.textColor || '#FFFFFF';
+                    const ctaEl = document.getElementById('evBannerCtaBtn');
+                    if (ctaEl) {
+                        if (config.bannerCta) {
+                            ctaEl.textContent = config.bannerCta;
+                            ctaEl.style.display = 'inline-block';
+                        } else {
+                            ctaEl.style.display = 'none';
+                        }
+                    }
+                    bannerEl.style.display = 'flex';
+                } else {
+                    bannerEl.style.display = 'none';
+                }
+            }
+
+            // 3. Khu vực Sự Kiện Đặc Biệt (Special Event Spotlight Section)
+            if (secEl) {
+                if (config && config.sectionActive) {
+                    secEl.style.display = 'block';
+                    const cardEl = document.getElementById('eventSpotlightCard');
+                    if (cardEl) {
+                        cardEl.className = `event-spotlight-card theme-${config.themeStyle || 'warm-terracotta'}`;
+                    }
+                    document.getElementById('evSecTagRender').textContent = config.sectionTag || '✨ SỰ KIỆN ĐẶC BIỆT TẠI MÊ ĐÁ';
+                    const offerEl = document.getElementById('evSecOfferRender');
+                    if (offerEl) {
+                        if (config.offerHighlight) {
+                            offerEl.textContent = config.offerHighlight;
+                            offerEl.style.display = 'inline-block';
+                        } else {
+                            offerEl.style.display = 'none';
+                        }
+                    }
+                    document.getElementById('evSecTitleRender').textContent = config.sectionTitle || config.title || 'Sự Kiện Đặc Biệt';
+                    document.getElementById('evSecSubtitleRender').textContent = config.sectionSubtitle || config.desc || '';
+
+                    const vBox = document.getElementById('evSecVoucherBox');
+                    if (vBox) {
+                        if (config.promoCode) {
+                            document.getElementById('evSecPromoCodeRender').textContent = config.promoCode;
+                            vBox.style.display = 'inline-flex';
+                        } else {
+                            vBox.style.display = 'none';
+                        }
+                    }
+
+                    if (config.countdownEnabled && config.countdownEnd) {
+                        startEventCountdownTimer(config.countdownEnd);
+                    } else {
+                        startEventCountdownTimer(null);
+                    }
+
+                    const perksGrid = document.getElementById('evSecPerksGrid');
+                    if (perksGrid) {
+                        const perks = Array.isArray(config.highlights) ? config.highlights.filter(h => h && (h.title || h.desc)) : [];
+                        if (perks.length > 0) {
+                            perksGrid.style.display = 'grid';
+                            perksGrid.innerHTML = perks.map(h => `
+                                <div class="ev-perk-item">
+                                    <strong>${h.title || ''}</strong>
+                                    <span>${h.desc || ''}</span>
+                                </div>
+                            `).join('');
+                        } else {
+                            perksGrid.style.display = 'none';
+                        }
+                    }
+
+                    const gridWrap = document.getElementById('evSpotlightGrid');
+                    const posterWrap = document.getElementById('evSecPosterWrap');
+                    const posterImg = document.getElementById('evSecPosterImg');
+                    if (config.sectionImage && posterWrap && posterImg) {
+                        posterImg.src = config.sectionImage;
+                        posterWrap.style.display = 'block';
+                        if (gridWrap) gridWrap.classList.remove('no-image');
+                    } else {
+                        if (posterWrap) posterWrap.style.display = 'none';
+                        if (gridWrap) gridWrap.classList.add('no-image');
+                    }
+
+                    const secCta = document.getElementById('evSecCtaBtn');
+                    if (secCta) secCta.textContent = config.sectionCtaText || 'Thưởng Thức Ngay ↓';
+
+                    renderFeaturedEventProducts();
+                } else {
+                    secEl.style.display = 'none';
+                    startEventCountdownTimer(null);
+                }
+            }
+
+            // 4. Popup Chào Mừng Sự Kiện (Welcome Event Modal)
+            if (popEl) {
+                if (config && config.popupActive) {
+                    const sigKey = `meda_popup_seen_${config.updatedAt || config.title || 'v1'}`;
+                    const alreadySeen = config.popupFrequency !== 'always' && sessionStorage.getItem(sigKey) === '1';
+                    if (!alreadySeen) {
+                        document.getElementById('evPopBadgeRender').textContent = config.popupBadge || '🎁 QUÀ TẶNG TỪ MÊ ĐÁ';
+                        document.getElementById('evPopTitleRender').textContent = config.popupTitle || config.sectionTitle || config.title || 'Chào mừng bạn đến với Mê Đá!';
+                        document.getElementById('evPopContentRender').textContent = config.popupContent || config.sectionSubtitle || config.desc || '';
+                        document.getElementById('evPopCtaBtnRender').textContent = config.popupCtaText || 'Nhận Ưu Đãi & Xem Menu Ngay';
+
+                        const popImg = document.getElementById('evPopImgRender');
+                        if (popImg) {
+                            if (config.sectionImage) {
+                                popImg.src = config.sectionImage;
+                                popImg.style.display = 'block';
+                            } else {
+                                popImg.style.display = 'none';
+                            }
+                        }
+                        const popVoucher = document.getElementById('evPopVoucherWrap');
+                        if (popVoucher) {
+                            if (config.promoCode) {
+                                document.getElementById('evPopPromoRender').textContent = config.promoCode;
+                                popVoucher.style.display = 'block';
+                            } else {
+                                popVoucher.style.display = 'none';
+                            }
+                        }
+                        popEl.style.display = 'flex';
+                        try { sessionStorage.setItem(sigKey, '1'); } catch (_) {}
+                    }
+                } else {
+                    popEl.style.display = 'none';
+                }
             }
         }
 
@@ -1179,6 +1692,7 @@
                     btnEl.textContent = isOut ? 'Tạm Hết Món' : 'Thêm Vào Giỏ';
                 }
             });
+            renderFeaturedEventProducts();
         }
 
         function renderMenu(forceFullRender = false) {
@@ -1190,6 +1704,7 @@
             if (!globalProducts.length) {
                 grid.innerHTML = '<div style="text-align: center; color: #888; grid-column: 1/-1;">Chưa có món nào trên thực đơn.</div>';
                 menuRenderedOnce = false;
+                renderFeaturedEventProducts();
                 return;
             }
             grid.innerHTML = globalProducts.map(p => {
@@ -1211,6 +1726,7 @@
                     </div>`;
             }).join('');
             menuRenderedOnce = true;
+            renderFeaturedEventProducts();
         }
 
         window.toggleCart = function() {

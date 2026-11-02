@@ -398,6 +398,7 @@
         </div>
         <div class="topbar-actions">
             <button class="btn-logout" onclick="window.refreshAllCloudData()" title="Tải lại dữ liệu mới nhất">🔄 Làm mới</button>
+            <a href="sukien.html" class="btn-logout" style="background: var(--accent); border-color: rgba(255,255,255,0.45);">🎉 Studio Sự Kiện</a>
             <a href="donhang.html" class="btn-logout" style="background: rgba(200,90,50,0.3); border-color: rgba(255,255,255,0.35);">👨‍🍳 Quầy Bếp</a>
             <a href="baocao.html" class="btn-logout" style="background: rgba(21,101,192,0.35); border-color: rgba(255,255,255,0.35);">📈 Báo Cáo</a>
             <button class="btn-logout" onclick="window.location.href='index.html'" style="background: var(--green); border-color: var(--green);">🛒 Trang Đặt Hàng</button>
@@ -456,6 +457,7 @@
 
             <div class="sidebar-group-label">Phân Khu Chuyên Biệt</div>
             <ul class="sidebar-menu">
+                <li><a href="sukien.html" style="background:#FFF3E0; color:var(--accent); border:1px solid rgba(200,90,50,0.3);"><span class="nav-label">🎉 Studio Thiết Kế Sự Kiện</span> <span>↗</span></a></li>
                 <li><a href="donhang.html"><span class="nav-label">👨‍🍳 Màn hình Quầy Pha Chế</span> <span>↗</span></a></li>
                 <li><a href="baocao.html"><span class="nav-label">📈 Thống kê &amp; Xuất PDF</span> <span>↗</span></a></li>
                 <li><a href="index.html"><span class="nav-label">🛒 Giao diện Khách Đặt Món</span> <span>↗</span></a></li>
@@ -500,6 +502,7 @@
                     <strong style="font-size: 0.9rem; color: var(--primary);">⚡ Thao tác nhanh:</strong>
                     <button class="btn btn-primary btn-small" onclick="window.openProductModal()">+ Thêm Món Mới</button>
                     <button class="btn btn-primary btn-small" onclick="window.openIngredientModal()">+ Nhập Nguyên Liệu</button>
+                    <a href="sukien.html" class="btn btn-accent btn-small">🎉 Thiết Kế Sự Kiện</a>
                     <button class="btn btn-green btn-small" onclick="window.pushDailyReportToZalo(true)">📊 Gửi Báo Cáo Ngày Về Zalo</button>
                     <button class="btn btn-danger btn-small" onclick="window.pushStockAlertToZalo(true)">⚠️ Báo Cáo Kho Về Zalo</button>
                 </div>
@@ -848,9 +851,18 @@
                     </div>
                 </div>
 
-                <!-- CẤU HÌNH BANNER SỰ KIỆN -->
+                <!-- CẤU HÌNH BANNER SỰ KIỆN & LIÊN KẾT STUDIO SỰ KIỆN -->
                 <div class="card">
-                    <h3>🎉 Tùy Chỉnh Banner Sự Kiện Trang Chủ</h3>
+                    <h3>
+                        <span>🎉 Tùy Chỉnh Nhanh Banner &amp; Studio Sự Kiện Trang Chủ</span>
+                        <a href="sukien.html" class="btn btn-accent btn-small">✨ Mở Studio Thiết Kế Sự Kiện (sukien.html) ↗</a>
+                    </h3>
+                    <div style="background: var(--surface-soft); border: 1px dashed var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div style="font-size: 0.84rem; color: var(--text-main);">
+                            💡 <strong>Mới:</strong> Thiết kế <b>Khu Vực Sự Kiện Lớn</b>, <b>Popup Chào Mừng</b>, <b>Đồng Hồ Đếm Ngược</b>, <b>Mã Voucher</b> &amp; <b>Hiệu Ứng Theo Mùa</b> trực tiếp tại Studio Sự Kiện!
+                        </div>
+                        <a href="sukien.html" class="btn btn-primary btn-small">🎨 Vào Trang Thiết Kế Sự Kiện</a>
+                    </div>
                     <div class="grid-2" style="margin-bottom: 0.5rem;">
                         <div class="input-group">
                             <label>Tiêu đề sự kiện (vd: Tuần Lễ Sinh Viên)</label>
@@ -1858,9 +1870,10 @@
                 title: $('eventTitle').value,
                 desc: $('eventDesc').value,
                 bgColor: $('eventBgColor').value,
-                isActive: $('eventIsActive').value === 'true'
+                isActive: $('eventIsActive').value === 'true',
+                updatedAt: Date.now()
             };
-            await setDoc(doc(db, "config", "event"), config);
+            await setDoc(doc(db, "config", "event"), config, { merge: true });
             try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
             hideLoader(); alert("Đã lưu sự kiện lên Đám mây!");
         }
