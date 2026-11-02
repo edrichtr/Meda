@@ -4,67 +4,372 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản Trị Hệ Thống - Mê Đá</title>
-    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="logo.jpg" rel="icon" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root { --bg-color: #FBF6EE; --card-bg: #FFFDF9; --primary: #3D2B1F; --accent: #C85A32; --border: #E8DFC8; --red: #C62828; --amber: #EF6C00; --blue: #1565C0; --green: #2E7D32; --zalo: #0068FF; }
+        :root {
+            --bg-color: #F6F2EA;
+            --card-bg: #FFFFFF;
+            --surface-soft: #FAF6EE;
+            --primary: #30231D;
+            --primary-light: #4A372E;
+            --accent: #C85A32;
+            --accent-hover: #AD4822;
+            --border: #E6DEC8;
+            --text-main: #2B1E16;
+            --text-muted: #75665C;
+            --red: #C62828;
+            --amber: #EF6C00;
+            --blue: #1565C0;
+            --green: #2E7D32;
+            --zalo: #0068FF;
+            --shadow-sm: 0 2px 8px rgba(48, 35, 29, 0.05);
+            --shadow-md: 0 8px 24px rgba(48, 35, 29, 0.08);
+            --radius: 14px;
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-color); color: #2B1E16; padding-bottom: 3rem; }
-        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(61, 43, 31, 0.85); display: flex; justify-content: center; align-items: center; z-index: 1000; }
-        .login-box { background: var(--card-bg); padding: 2.5rem; border-radius: 12px; width: 360px; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.2); border: 2px solid var(--border); }
-        .login-box h2 { font-family: 'Merriweather', serif; color: var(--primary); margin-bottom: 1.5rem; }
-        .login-box input { width: 100%; padding: 10px; margin-bottom: 1rem; border: 1px solid var(--border); border-radius: 6px; }
-        .login-box button { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        .forgot-pass-link { display: block; text-align: right; font-size: 0.85rem; color: var(--accent); margin-top: -10px; margin-bottom: 15px; font-weight: 600; text-decoration: none; }
-        header { background-color: var(--primary); color: #FAF4EB; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { font-family: 'Merriweather', serif; font-size: 1.5rem; }
-        .btn-logout { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 600;}
-        .main-content { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        /* --- OVERLAY ĐĂNG NHẬP & LOADING --- */
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(48, 35, 29, 0.88);
+            backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .login-box {
+            background: var(--card-bg); padding: 2.5rem; border-radius: 16px; width: 380px; max-width: 92%;
+            text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,0.28); border: 1px solid var(--border);
+        }
+        .login-box h2 { font-family: 'Merriweather', serif; color: var(--primary); margin-bottom: 1.2rem; }
+        .login-box input {
+            width: 100%; padding: 11px 14px; margin-bottom: 1rem;
+            border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.95rem;
+        }
+        .login-box button {
+            width: 100%; padding: 12px; background: var(--accent); color: white;
+            border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.95rem; transition: 0.2s;
+        }
+        .login-box button:hover { background: var(--accent-hover); }
+        .forgot-pass-link {
+            display: block; text-align: right; font-size: 0.85rem; color: var(--accent);
+            margin-top: -6px; margin-bottom: 16px; font-weight: 600; text-decoration: none;
+        }
+        .loading-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,253,249,0.82); backdrop-filter: blur(2px);
+            z-index: 9999; justify-content: center; align-items: center;
+            font-weight: 700; color: var(--accent); font-size: 1.15rem;
+        }
+
+        /* --- TOP HEADER BAR --- */
+        header.admin-topbar {
+            background-color: var(--primary);
+            color: #FAF4EB;
+            padding: 0.85rem 1.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 14px; }
+        .topbar-left h1 { font-family: 'Merriweather', serif; font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
+        .sync-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.75rem; font-weight: 700;
+            background: rgba(46, 125, 50, 0.25);
+            border: 1px solid #66BB6A;
+            color: #A5D6A7;
+            padding: 3px 10px; border-radius: 20px;
+        }
+        .sync-dot {
+            width: 8px; height: 8px; border-radius: 50%; background: #4CAF50;
+            box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+            animation: pulseGreen 2s infinite;
+        }
+        @keyframes pulseGreen {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+        .topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .btn-logout {
+            background: rgba(255,255,255,0.12); color: white;
+            border: 1px solid rgba(255,255,255,0.25);
+            padding: 7px 13px; border-radius: 8px; cursor: pointer;
+            font-weight: 600; font-size: 0.84rem; transition: 0.2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-logout:hover { background: rgba(255,255,255,0.24); }
+
+        /* --- BỐ CỤC CHÍNH (SIDEBAR + MAIN CONTENT) --- */
+        .admin-layout {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            min-height: calc(100vh - 60px);
+        }
+        .sidebar {
+            width: 268px;
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.25rem 0.9rem;
+            flex-shrink: 0;
+            position: sticky;
+            top: 60px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+        }
+        .sidebar-brand {
+            display: flex; align-items: center; gap: 12px;
+            padding: 0.25rem 0.5rem 1.1rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
+        }
+        .sidebar-avatar {
+            width: 44px; height: 44px; border-radius: 12px;
+            object-fit: cover; background: var(--primary); color: #FAF4EB;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.1rem; border: 2px solid var(--border);
+        }
+        .sidebar-group-label {
+            font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--text-muted);
+            padding: 0.5rem 0.75rem 0.35rem;
+        }
+        .sidebar-menu {
+            list-style: none; display: flex; flex-direction: column; gap: 4px;
+            margin-bottom: 1rem;
+        }
+        .sidebar-menu a, .sidebar-menu button.nav-item-btn {
+            width: 100%; display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; padding: 10px 12px; border-radius: 10px;
+            color: var(--primary); background: transparent; border: none;
+            text-decoration: none; font-family: inherit; font-weight: 600;
+            font-size: 0.9rem; cursor: pointer; transition: 0.18s; text-align: left;
+        }
+        .sidebar-menu a .nav-label, .sidebar-menu button.nav-item-btn .nav-label {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .sidebar-menu a:hover, .sidebar-menu button.nav-item-btn:hover {
+            background: var(--surface-soft); color: var(--accent);
+        }
+        .sidebar-menu a.active, .sidebar-menu button.nav-item-btn.active {
+            background: #FDF1EB; color: var(--accent); font-weight: 700;
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+        .nav-counter {
+            font-size: 0.73rem; font-weight: 800; padding: 2px 8px;
+            border-radius: 12px; background: #EFEAE1; color: var(--primary);
+        }
+        .nav-counter.alert { background: #FFEBEE; color: var(--red); }
+        .nav-counter.warn { background: #FFF3E0; color: var(--amber); }
+        .sidebar-footer {
+            padding-top: 1rem; border-top: 1px solid var(--border); margin-top: auto;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+
+        /* --- NỘI DUNG CHÍNH --- */
+        .main-content {
+            flex-grow: 1;
+            max-width: 100%;
+            padding: 1.75rem 2rem 3rem;
+            overflow-y: auto;
+        }
+
+        /* --- KPI SUMMARY CARDS --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.15rem;
+            margin-bottom: 1.5rem;
+        }
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem 1.35rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .kpi-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--primary);
+        }
+        .kpi-card.kpi-blue::before { background: var(--blue); }
+        .kpi-card.kpi-amber::before { background: var(--amber); }
+        .kpi-card.kpi-green::before { background: var(--green); }
+        .kpi-card.kpi-red::before { background: var(--red); }
+        .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+        .kpi-value { font-family: 'Merriweather', serif; font-size: 1.65rem; font-weight: 700; color: var(--primary); margin: 2px 0; }
+        .kpi-sub { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+
+        /* --- THANH CÔNG CỤ NHANH (QUICK ACTIONS BAR) --- */
+        .quick-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0.9rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+        .quick-bar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .quick-bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        /* --- CARD & GRID CHUẨN --- */
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
-        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
-        .card h3 { font-family: 'Merriweather', serif; color: var(--primary); margin-bottom: 1rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;}
-        table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-        th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-        th { background-color: #FAF5ED; color: var(--primary); }
+        @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .card h3 {
+            font-family: 'Merriweather', serif;
+            color: var(--primary);
+            font-size: 1.12rem;
+            margin-bottom: 1.1rem;
+            border-bottom: 2px solid var(--surface-soft);
+            padding-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* --- BẢNG DỮ LIỆU & THANH LỌC --- */
+        .table-toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;
+            background: var(--surface-soft); padding: 10px 12px; border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; }
+        .search-input, .filter-select {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+            font-family: inherit; font-size: 0.88rem; background: #fff;
+        }
+        .search-input { min-width: 220px; flex: 1; max-width: 340px; }
+        .table-responsive { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #EFEAE1; font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: var(--surface-soft); color: var(--primary); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+        tbody tr:hover { background-color: #FCF9F4; }
+        tbody tr:last-child td { border-bottom: none; }
+
+        /* --- FORM & BUTTONS --- */
         .input-group { margin-bottom: 1rem; }
-        .input-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; text-align: left;}
-        .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+        .input-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; text-align: left; color: var(--primary); }
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+            border-radius: 8px; font-family: inherit; font-size: 0.92rem; background: #fff;
+        }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            outline: 2px solid var(--accent); border-color: transparent;
+        }
         .input-group textarea { resize: vertical; min-height: 80px; }
         .form-row { display: flex; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; flex-wrap: wrap; }
         .form-row > .input-group { flex: 1; margin-bottom: 0; min-width: 180px; }
-        .btn { padding: 8px 14px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; color: white; font-size: 0.85rem; text-decoration: none; display: inline-block; text-align: center; transition: 0.2s;}
-        .btn:hover { opacity: 0.92; }
+
+        .btn {
+            padding: 8px 14px; border: none; border-radius: 8px; font-weight: 600;
+            cursor: pointer; color: white; font-size: 0.85rem; text-decoration: none;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            text-align: center; transition: 0.18s; font-family: inherit;
+        }
+        .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
         .btn-primary { background: var(--primary); }
         .btn-accent { background: var(--accent); }
         .btn-danger { background: var(--red); }
         .btn-info { background: var(--blue); }
         .btn-zalo { background: var(--zalo); }
         .btn-green { background: var(--green); }
-        .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
-        .badge-danger { background: #FFEBEE; color: var(--red); }
-        .badge-warning { background: #FFF3E0; color: var(--amber); }
-        .badge-success { background: #E8F5E9; color: var(--green); }
-        .preview-img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc;}
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 999; }
-        .modal-content { background: #fff; padding: 2rem; border-radius: 8px; width: 520px; max-width: 92%; max-height: 90vh; overflow-y: auto;}
-        .modal-header { font-family: 'Merriweather', serif; font-size: 1.2rem; color: var(--primary); margin-bottom: 1rem; text-align: left;}
+        .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+        .btn-outline:hover { background: var(--surface-soft); }
+        .btn-xs, .btn-small { padding: 5px 10px; font-size: 0.78rem; border-radius: 6px; }
+        .action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        /* --- BADGES & CHIPS --- */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .badge-danger { background: #FFEBEE; color: var(--red); border: 1px solid #FFCDD2; }
+        .badge-warning { background: #FFF3E0; color: var(--amber); border: 1px solid #FFE0B2; }
+        .badge-success { background: #E8F5E9; color: var(--green); border: 1px solid #C8E6C9; }
+        .badge-info { background: #E3F2FD; color: var(--blue); border: 1px solid #BBDEFB; }
+        .recipe-chip {
+            display: inline-block; background: var(--surface-soft); border: 1px solid var(--border);
+            color: var(--primary-light); border-radius: 6px; padding: 2px 7px; font-size: 0.74rem;
+            font-weight: 600; margin: 2px 4px 2px 0;
+        }
+        .preview-img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+        .prod-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+
+        /* --- MODALS --- */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(48,35,29,0.65); backdrop-filter: blur(2px); justify-content: center; align-items: center; z-index: 999; }
+        .modal-content { background: #fff; padding: 2rem; border-radius: 14px; width: 520px; max-width: 92%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+        .modal-header { font-family: 'Merriweather', serif; font-size: 1.2rem; color: var(--primary); margin-bottom: 1rem; text-align: left; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
         .color-picker-wrapper { display: flex; align-items: center; gap: 10px; }
-        .color-picker-wrapper input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; border-radius: 4px; cursor: pointer; }
-        .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 9999; justify-content: center; align-items: center; font-weight: bold; color: var(--accent); font-size: 1.2rem;}
-        .zalo-card { border: 2px solid #B3D4FF; background: linear-gradient(180deg, #F5F9FF 0%, #FFFDF9 100%); }
-        .zalo-card h3 { color: var(--zalo); border-bottom-color: #B3D4FF; }
-        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+        .color-picker-wrapper input[type="color"] { width: 42px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+
+        /* --- ZALO CARD --- */
+        .zalo-card { border: 2px solid #B3D4FF; background: linear-gradient(180deg, #F5F9FF 0%, #FFFFFF 100%); }
+        .zalo-card h3 { color: var(--zalo); border-bottom-color: #D6E8FF; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
         .checkbox-row input { width: 18px; height: 18px; cursor: pointer; }
         .zalo-preview-box { background: #EBF3FF; border: 1px dashed var(--zalo); border-radius: 8px; padding: 12px; font-size: 0.85rem; white-space: pre-wrap; max-height: 240px; overflow-y: auto; color: #1a2a3a; margin-top: 10px; font-family: monospace; }
-        /* --- Bảo mật khu vực kết nối Zalo --- */
         .zalo-lock-banner { border: 2px dashed #B3D4FF; border-radius: 10px; padding: 18px; background: linear-gradient(180deg, #F5F9FF 0%, #FFFDF9 100%); text-align: center; }
-        .zalo-lock-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:#E8F5E9; border:1px solid #A5D6A7; border-radius:8px; padding:8px 12px; }
-        .zalo-info-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#EBF3FF; border:1px dashed #B3D4FF; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#1a2a3a; margin-bottom:12px; }
+        .zalo-lock-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; background:#E8F5E9; border:1px solid #A5D6A7; border-radius:8px; padding:8px 12px; }
+        .zalo-info-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:#EBF3FF; border:1px dashed #B3D4FF; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#1a2a3a; margin-bottom:12px; }
         .zalo-err { display:none; background:#FFEBEE; border:1px solid #EF9A9A; color:var(--red); border-radius:8px; padding:8px 12px; font-size:0.8rem; font-weight:600; margin-bottom:12px; white-space:pre-wrap; }
-        .zalo-lock-chip { display:inline-flex; align-items:center; gap:6px; background:#E3F2FD; color:var(--zalo); border:1px solid #90CAF9; border-radius:20px; padding:4px 12px; font-size:0.78rem; font-weight:700; margin:0 4px 4px 0; }
         .secret-wrap { display:flex; gap:6px; align-items:center; }
         .secret-wrap input { flex:1; min-width:0; }
-        .btn-xs { padding: 4px 10px; font-size: 0.78rem; }
+
+        /* --- RESPONSIVE MOBILE --- */
+        @media (max-width: 860px) {
+            .admin-layout { flex-direction: column; }
+            .sidebar {
+                width: 100%; height: auto; position: static;
+                border-right: none; border-bottom: 1px solid var(--border);
+                padding: 0.85rem 1rem;
+            }
+            .sidebar-menu { flex-direction: row; flex-wrap: wrap; gap: 6px; margin-bottom: 0.5rem; }
+            .sidebar-menu li { flex: 1 1 auto; }
+            .sidebar-menu a, .sidebar-menu button.nav-item-btn { padding: 8px 10px; font-size: 0.82rem; justify-content: center; }
+            .sidebar-group-label, .sidebar-footer { display: none; }
+            .main-content { padding: 1.1rem 1rem 2.5rem; }
+        }
     </style>
 </head>
 <body>
@@ -73,327 +378,511 @@
     <!-- Đăng nhập -->
     <div id="loginOverlay">
         <div class="login-box">
-            <h2>Đăng Nhập Admin</h2>
-            <input type="text" id="adminUser" placeholder="Tên đăng nhập">
-            <input type="password" id="adminPass" placeholder="Mật khẩu">
+            <img src="logo.jpg" alt="Mê Đá" style="width:68px;height:68px;border-radius:50%;object-fit:cover;margin-bottom:10px;border:2px solid var(--border);" onerror="this.style.display='none'">
+            <h2>Đăng Nhập Quản Trị</h2>
+            <input type="text" id="adminUser" placeholder="Tên đăng nhập (mặc định: admin)" value="admin">
+            <input type="password" id="adminPass" placeholder="Nhập mật khẩu quản trị..." onkeydown="if(event.key==='Enter') window.loginAdmin()">
             <a href="#" class="forgot-pass-link" onclick="window.openForgotModal()">Quên mật khẩu?</a>
             <button onclick="window.loginAdmin()">Đăng Nhập Quản Trị</button>
+            <a href="index.html" style="display:block; margin-top:14px; font-size:0.84rem; color:var(--text-muted); text-decoration:none;">⬅ Quay về Trang Đặt Món</a>
         </div>
     </div>
 
-    <header>
-        <h1>⚙️ Mê Đá - Quản Trị <span style="font-size: 0.8rem; background: var(--green); padding: 2px 6px; border-radius: 8px;">CLOUD</span></h1>
-        <div style="display: flex; gap: 10px;">
+    <!-- THANH HEADER TRÊN CÙNG -->
+    <header class="admin-topbar">
+        <div class="topbar-left">
+            <h1>
+                <span>⚙️ Mê Đá Admin</span>
+                <span class="sync-pill"><span class="sync-dot"></span> CLOUD REALTIME</span>
+            </h1>
+        </div>
+        <div class="topbar-actions">
+            <button class="btn-logout" onclick="window.refreshAllCloudData()" title="Tải lại dữ liệu mới nhất">🔄 Làm mới</button>
+            <a href="donhang.html" class="btn-logout" style="background: rgba(200,90,50,0.3); border-color: rgba(255,255,255,0.35);">👨‍🍳 Quầy Bếp</a>
+            <a href="baocao.html" class="btn-logout" style="background: rgba(21,101,192,0.35); border-color: rgba(255,255,255,0.35);">📈 Báo Cáo</a>
             <button class="btn-logout" onclick="window.location.href='index.html'" style="background: var(--green); border-color: var(--green);">🛒 Trang Đặt Hàng</button>
-            <button class="btn-logout" onclick="window.openChangePassModal()" style="background: var(--amber); border-color: var(--amber);">Đổi Mật Khẩu</button>
-            <button class="btn-logout" onclick="window.logoutAdmin()">Đăng Xuất</button>
+            <button class="btn-logout" onclick="window.openChangePassModal()" style="background: var(--amber); border-color: var(--amber);">🔑 Đổi Mật Khẩu</button>
+            <button class="btn-logout" onclick="window.logoutAdmin()">🚪 Đăng Xuất</button>
         </div>
     </header>
 
-    <div class="main-content">
-
-        <!-- KẾT NỐI ZALO & THÔNG BÁO TỰ ĐỘNG -->
-        <div class="card zalo-card">
-            <h3>
-                <span>💬 Kết Nối Zalo - Báo Cáo Tự Động (Hết Nguyên Liệu, Hết Món, Doanh Thu & Món Bán)</span>
-                <span class="badge" id="zaloStatusBadge" style="background:#E3F2FD; color:var(--zalo);">Chưa cấu hình</span>
-            </h3>
-
-            <!-- ============ PHẦN LUÔN HIỂN THỊ: LỊCH TỰ ĐỘNG + NÚT THỦ CÔNG ============ -->
-            <div class="zalo-info-bar">
-                <span>⏱️ <b id="zaloNextRunText">—</b></span>
-                <span>📨 <b id="zaloLastSentText">—</b></span>
-                <span>🔁 <b id="zaloWatcherText">—</b></span>
-            </div>
-            <div id="zaloErrorText" class="zalo-err"></div>
-
-            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-                <button class="btn btn-info" onclick="window.testZaloConnection()">🔔 Gửi Test Zalo</button>
-                <button class="btn btn-danger" onclick="window.pushStockAlertToZalo(true)">⚠️ Báo Hết Nguyên Liệu / Hết Món Ngay</button>
-                <button class="btn btn-green" onclick="window.pushDailyReportToZalo(true)">📊 Đẩy Báo Cáo Doanh Thu & Món Bán Hôm Nay</button>
-            </div>
-
-            <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
-                    <strong style="font-size:0.85rem; color:var(--primary);">Bản xem trước nội dung tin nhắn Zalo gần nhất:</strong>
-                    <div style="display:flex; gap:8px;">
-                        <button class="btn btn-primary btn-xs" onclick="window.copyLatestZaloMessage()">📋 Copy Tin Nhắn</button>
-                        <button class="btn btn-zalo btn-xs" onclick="window.openZaloDirectChat()">💬 Mở Zalo Dán Gửi Ngay</button>
-                    </div>
+    <div class="admin-layout">
+        <!-- SIDEBAR ĐIỀU HƯỚNG TRÁI -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
+                <div>
+                    <strong style="display:block; font-size:0.96rem; color:var(--primary);">Mê Đá</strong>
+                    <span style="font-size:0.76rem; color:var(--text-muted);">Hệ thống Quản trị &amp; POS</span>
                 </div>
-                <div id="zaloMessagePreview" class="zalo-preview-box">Chưa có bản tin nào được tạo. Hãy bấm "Đẩy Báo Cáo Doanh Thu & Món Bán Hôm Nay" hoặc "Báo Hết Nguyên Liệu / Hết Món Ngay" để xem và gửi về Zalo!</div>
             </div>
 
-            <!-- ============ PHẦN ĐƯỢC BẢO VỆ: CHỈ MỞ KHI CÓ MÃ ĐĂNG NHẬP RIÊNG ============ -->
-            <div id="zaloLockedView" class="zalo-lock-banner" style="margin-top:16px;">
-                <div style="font-size:2rem; line-height:1;">🔒</div>
-                <strong style="display:block; color:var(--zalo); font-family:'Merriweather', serif; margin:8px 0 6px; font-size:1rem;">Khu Vực Kết Nối Zalo Đang Được Bảo Vệ</strong>
-                <p style="font-size:0.82rem; color:#555; margin-bottom:10px;">Token, Chat ID, Webhook và các tuỳ chọn gửi tự động được ẩn hoàn toàn.<br>Bạn phải nhập <b>Mã bảo mật Zalo</b> riêng biệt mới chỉnh sửa được phần này.</p>
-                <div id="zaloLockedSummary" class="zalo-preview-box" style="max-height:none; text-align:left;">Đang tải thông tin cấu hình...</div>
-                <button class="btn btn-zalo" style="margin-top:12px;" onclick="window.openZaloUnlockModal()">🔐 Nhập Mã &amp; Mở Cấu Hình</button>
+            <div class="sidebar-group-label">Menu Quản Lý</div>
+            <ul class="sidebar-menu" id="sidebarSectionNav">
+                <li>
+                    <button type="button" class="nav-item-btn active" data-sec="all" onclick="window.switchAdminSection('all')">
+                        <span class="nav-label">📊 Tổng quan hệ thống</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="orders" onclick="window.switchAdminSection('orders')">
+                        <span class="nav-label">🧾 Đơn hàng trực tiếp</span>
+                        <span class="nav-counter warn" id="navPendingOrdersCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="menu" onclick="window.switchAdminSection('menu')">
+                        <span class="nav-label">☕ Thực đơn &amp; Công thức</span>
+                        <span class="nav-counter" id="navProductsCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="inventory" onclick="window.switchAdminSection('inventory')">
+                        <span class="nav-label">📦 Kho Nguyên liệu</span>
+                        <span class="nav-counter" id="navInventoryCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="finance" onclick="window.switchAdminSection('finance')">
+                        <span class="nav-label">💰 Tài chính &amp; Mã QR</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="zalo" onclick="window.switchAdminSection('zalo')">
+                        <span class="nav-label">💬 Zalo 24/7 &amp; Sự kiện</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-group-label">Phân Khu Chuyên Biệt</div>
+            <ul class="sidebar-menu">
+                <li><a href="donhang.html"><span class="nav-label">👨‍🍳 Màn hình Quầy Pha Chế</span> <span>↗</span></a></li>
+                <li><a href="baocao.html"><span class="nav-label">📈 Thống kê &amp; Xuất PDF</span> <span>↗</span></a></li>
+                <li><a href="index.html"><span class="nav-label">🛒 Giao diện Khách Đặt Món</span> <span>↗</span></a></li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button class="btn btn-outline" style="width:100%;" onclick="window.openChangePassModal()">🔑 Đổi Mật Khẩu Admin</button>
+                <button class="btn btn-danger" style="width:100%;" onclick="window.logoutAdmin()">🚪 Đăng Xuất</button>
+            </div>
+        </aside>
+
+        <!-- NỘI DUNG CHÍNH BÊN PHẢI -->
+        <div class="main-content">
+
+            <!-- 1. HÀNG THẺ CHỈ SỐ KPI TRỰC QUAN -->
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-blue" onclick="window.switchAdminSection('orders')">
+                    <div class="kpi-top"><span>Doanh Thu Hôm Nay</span> <span>💵</span></div>
+                    <div class="kpi-value" id="kpiTodayRevenue" style="color: var(--blue);">0 đ</div>
+                    <div class="kpi-sub" id="kpiTodayOrdersSub">0 đơn hôm nay · 0 ly</div>
+                </div>
+                <div class="kpi-card kpi-amber" onclick="window.switchAdminSection('orders')">
+                    <div class="kpi-top"><span>Đơn Chờ Pha Chế</span> <span>⏳</span></div>
+                    <div class="kpi-value" id="kpiPendingOrders" style="color: var(--amber);">0 đơn</div>
+                    <div class="kpi-sub" id="kpiTotalOrdersSub">Tổng cộng 0 đơn trên hệ thống</div>
+                </div>
+                <div class="kpi-card kpi-green" onclick="window.switchAdminSection('finance')">
+                    <div class="kpi-top"><span>Lãi Ròng Ước Tính</span> <span>📈</span></div>
+                    <div class="kpi-value" id="kpiProfitVal" style="color: var(--green);">0 đ</div>
+                    <div class="kpi-sub">Tự động trừ chi phí nguyên liệu &amp; cố định</div>
+                </div>
+                <div class="kpi-card kpi-red" onclick="window.switchAdminSection('inventory')">
+                    <div class="kpi-top"><span>Tình Trạng Kho &amp; Món</span> <span>📦</span></div>
+                    <div class="kpi-value" id="kpiStockHealth" style="color: var(--green);">Ổn định</div>
+                    <div class="kpi-sub" id="kpiStockSub">Đang kiểm tra tồn kho...</div>
+                </div>
             </div>
 
-            <div id="zaloUnlockedView" style="display:none; margin-top:16px;">
-                <div class="zalo-lock-bar">
-                    <strong style="font-size:0.85rem; color:var(--green);">🔓 Đã mở khoá cấu hình Zalo — tự động khoá lại sau 10 phút không thao tác</strong>
+            <!-- 2. THANH THAO TÁC NHANH (QUICK ACTIONS) -->
+            <div class="quick-bar">
+                <div class="quick-bar-left">
+                    <strong style="font-size: 0.9rem; color: var(--primary);">⚡ Thao tác nhanh:</strong>
+                    <button class="btn btn-primary btn-small" onclick="window.openProductModal()">+ Thêm Món Mới</button>
+                    <button class="btn btn-primary btn-small" onclick="window.openIngredientModal()">+ Nhập Nguyên Liệu</button>
+                    <button class="btn btn-green btn-small" onclick="window.pushDailyReportToZalo(true)">📊 Gửi Báo Cáo Ngày Về Zalo</button>
+                    <button class="btn btn-danger btn-small" onclick="window.pushStockAlertToZalo(true)">⚠️ Báo Cáo Kho Về Zalo</button>
+                </div>
+                <div class="quick-bar-right">
+                    <span id="lastSyncTimeText" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Đã đồng bộ realtime</span>
+                </div>
+            </div>
+
+            <!-- 3. QUẢN LÝ ĐƠN HÀNG TRỰC TIẾP (REALTIME) -->
+            <div class="card admin-section" data-section="orders" id="sec-orders">
+                <h3>
+                    <span>🧾 Quản Lý Đơn Hàng Trực Tiếp (Realtime)</span>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-accent btn-xs" onclick="window.openZaloChangeCodeModal()">🗝️ Đổi Mã Bảo Mật</button>
-                        <button class="btn btn-danger btn-xs" onclick="window.lockZaloPanel()">🔒 Khóa Lại</button>
+                        <a href="donhang.html" class="btn btn-accent btn-small">👨‍🍳 Mở Màn Hình Bếp</a>
                     </div>
-                </div>
+                </h3>
 
-            <div class="grid-2">
-                <div>
-                    <div class="input-group">
-                        <label>Phương thức kết nối Zalo</label>
-                        <select id="zaloMode" onchange="window.toggleZaloModeUI()">
-                            <option value="zalo_bot">1. Zalo Bot Creator trực tiếp (Dán Token từ Bot MÊ ĐÁ Assistant)</option>
-                            <option value="webhook">2. Webhook trung gian (Make.com, n8n, Google Apps Script)</option>
-                            <option value="zalo_oa">3. Zalo Official Account (OA) API (Access Token + User ID)</option>
+                <div class="table-toolbar">
+                    <div class="toolbar-group">
+                        <input type="text" id="orderSearchInput" class="search-input" placeholder="🔍 Tìm mã đơn, #STT, tên khách, món..." oninput="window.renderOrdersAdmin()">
+                        <select id="orderStatusFilter" class="filter-select" onchange="window.renderOrdersAdmin()">
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="pending">⏳ Đang chờ pha chế</option>
+                            <option value="done">✅ Đã hoàn thành</option>
+                        </select>
+                        <select id="orderDateFilter" class="filter-select" onchange="window.renderOrdersAdmin()">
+                            <option value="all">Toàn bộ thời gian (100 đơn mới nhất)</option>
+                            <option value="today">📅 Chỉ đơn hôm nay</option>
                         </select>
                     </div>
+                    <div style="font-size: 0.84rem; font-weight: 700; color: var(--primary);" id="orderFilterSummary">Hiển thị 0 đơn</div>
+                </div>
 
-                    <!-- Cấu hình Zalo Bot Creator trực tiếp (bot.zaloplatforms.com) -->
-                    <div id="zaloBotBox">
-                        <div class="input-group">
-                            <label>1. Zalo Bot Token (Copy từ tin nhắn khởi tạo Bot)</label>
-                            <div class="secret-wrap">
-                                <input type="password" id="zaloBotToken" placeholder="VD: 632062519408110757:vIpdvHwrePfINf..." autocomplete="off">
-                                <button type="button" class="btn btn-zalo btn-xs" onclick="window.toggleSecret('zaloBotToken', this)">👁 Hiện</button>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 70px;">#STT</th>
+                                <th>Mã Đơn &amp; Thời Gian</th>
+                                <th>Khách Hàng</th>
+                                <th>Chi Tiết Món Đặt</th>
+                                <th style="text-align: right;">Tổng Tiền</th>
+                                <th style="text-align: center;">Trạng Thái</th>
+                                <th style="width: 170px; text-align: right;">Thao Tác Nhanh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOrdersTable">
+                            <tr><td colspan="7" style="text-align:center; color:#888; padding: 1.5rem;">Đang đồng bộ đơn hàng...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. QUẢN LÝ THỰC ĐƠN & KHO NGUYÊN LIỆU -->
+            <div class="grid-2 admin-section" data-section="menu inventory" id="sec-stock-grid">
+                <!-- QUẢN LÝ NGUYÊN LIỆU -->
+                <div class="card" id="sec-inventory" style="margin-bottom: 0;">
+                    <h3>
+                        <span>📦 Kho Nguyên Liệu</span>
+                        <button class="btn btn-primary btn-small" onclick="window.openIngredientModal()">+ Thêm Nguyên Liệu</button>
+                    </h3>
+                    <div class="table-toolbar">
+                        <div class="toolbar-group">
+                            <input type="text" id="invSearchInput" class="search-input" style="min-width:140px;" placeholder="🔍 Tìm nguyên liệu..." oninput="window.renderInventory()">
+                            <select id="invFilterSelect" class="filter-select" onchange="window.renderInventory()">
+                                <option value="all">Tất cả</option>
+                                <option value="low">⚠️ Sắp hết / Hết</option>
+                                <option value="ok">✅ Đầy đủ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table style="font-size: 0.88rem;">
+                            <thead>
+                                <tr><th>Tên &amp; Tồn Kho</th><th>Trạng Thái</th><th style="width: 165px; text-align: right;">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="inventoryTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- QUẢN LÝ SẢN PHẨM -->
+                <div class="card" id="sec-menu" style="margin-bottom: 0;">
+                    <h3>
+                        <span>☕ Quản Lý Thực Đơn &amp; Công Thức</span>
+                        <button class="btn btn-primary btn-small" onclick="window.openProductModal()">+ Thêm Món</button>
+                    </h3>
+                    <div class="table-toolbar">
+                        <div class="toolbar-group">
+                            <input type="text" id="prodSearchInput" class="search-input" style="min-width:140px;" placeholder="🔍 Tìm tên đồ uống..." oninput="window.renderProducts()">
+                            <select id="prodFilterSelect" class="filter-select" onchange="window.renderProducts()">
+                                <option value="all">Tất cả món</option>
+                                <option value="out">🚫 Tạm hết / Sắp hết</option>
+                                <option value="ready">✅ Sẵn sàng bán</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table style="font-size: 0.88rem;">
+                            <thead>
+                                <tr><th>Tên Món, Giá &amp; Định Lượng</th><th>Khả năng bán</th><th style="width: 130px; text-align: right;">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="productStockTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. BÁO CÁO TÀI CHÍNH & CẤU HÌNH THANH TOÁN QR -->
+            <div class="admin-section" data-section="finance" id="sec-finance" style="margin-top: 1.5rem;">
+                <!-- BÁO CÁO TÀI CHÍNH & TÍNH LÃI -->
+                <div class="card">
+                    <h3>
+                        <span>📊 Báo Cáo Tài Chính &amp; Tính Tiền Lãi</span>
+                        <a href="baocao.html" class="btn btn-info btn-small">📈 Xem Báo Cáo Chi Tiết &amp; Xuất PDF</a>
+                    </h3>
+                    <div class="grid-2" style="margin-bottom: 0;">
+                        <div>
+                            <div class="input-group">
+                                <label>Tổng Doanh Thu Lũy Kế (VNĐ) <br><span style="font-size: 0.75rem; color: var(--green); font-weight: normal;">*Tự động cộng dồn từ giỏ hàng khách thanh toán thành công</span></label>
+                                <input type="number" id="finRevenue" readonly style="background-color: #f0f0f0; cursor: not-allowed; font-weight: bold; color: var(--green);">
                             </div>
-                            <span style="font-size:0.75rem; color:var(--red); font-weight:600;">*Token là khoá bí mật của Bot. Được lưu trên Firebase và KHÔNG còn nằm trong mã nguồn của trang này.</span>
-                        </div>
-                        <div class="input-group">
-                            <label>2. Chat ID nhận báo cáo (Nhắn 1 câu bất kỳ cho Bot trên Zalo rồi bấm nút bên cạnh)</label>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <input type="text" id="zaloBotChatId" style="flex: 1; min-width: 180px;" placeholder="Dán Chat ID hoặc bấm nút bên cạnh..." autocomplete="off">
-                                <button type="button" class="btn btn-zalo" style="white-space: nowrap;" onclick="window.fetchZaloBotChatId()">🔍 Bắt Chat ID Tự Động</button>
-                                <button type="button" class="btn btn-primary" style="white-space: nowrap;" onclick="window.openZaloGetUpdatesTab()">🌐 Mở Link Lấy Chat ID</button>
+                            <div class="input-group">
+                                <label>Tổng Chi Phí Nhập Nguyên Liệu (VNĐ)</label>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="number" id="finIng" placeholder="0" oninput="window.calculateProfitUI()">
+                                    <button class="btn btn-info" onclick="window.addManualCost('finIng')" style="white-space: nowrap;">+ Cộng dồn</button>
+                                </div>
                             </div>
-                            <span style="font-size: 0.75rem; color: #0068FF; font-weight: 600;">*Mẹo: Hãy mở Zalo trên điện thoại, nhắn chữ "Xin chào" vào Bot MÊ ĐÁ Assistant rồi bấm nút "🔍 Lấy Chat ID".</span>
-                        </div>
-                    </div>
-
-                    <!-- Cấu hình Webhook -->
-                    <div id="zaloWebhookBox" style="display:none;">
-                        <div class="input-group">
-                            <label>Webhook URL nhận tin nhắn đẩy về Zalo</label>
-                            <input type="url" id="zaloWebhookUrl" placeholder="https://hook.eu1.make.com/... hoặc https://script.google.com/macros/s/...">
-                            <span style="font-size: 0.75rem; color: #555;">*Hệ thống tự động gửi gói JSON gồm văn bản báo cáo chi tiết (`message`, `text`, `type`, `data`) tới URL này.</span>
-                        </div>
-                    </div>
-
-                    <!-- Cấu hình Zalo OA trực tiếp -->
-                    <div id="zaloOABox" style="display:none;">
-                        <div class="input-group">
-                            <label>Zalo OA Access Token</label>
-                            <div class="secret-wrap">
-                                <input type="password" id="zaloOAToken" placeholder="Nhập Access Token của Zalo OA..." autocomplete="off">
-                                <button type="button" class="btn btn-zalo btn-xs" onclick="window.toggleSecret('zaloOAToken', this)">👁 Hiện</button>
+                            <div class="input-group" style="margin-bottom: 0;">
+                                <label>Các Chi Phí Khác (Điện, nước, mặt bằng, nhân công...) (VNĐ)</label>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="number" id="finFixed" placeholder="0" oninput="window.calculateProfitUI()">
+                                    <button class="btn btn-info" onclick="window.addManualCost('finFixed')" style="white-space: nowrap;">+ Cộng dồn</button>
+                                </div>
                             </div>
                         </div>
+                        <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--surface-soft); border-radius: 12px; border: 1px dashed var(--border); padding: 1.5rem;">
+                            <h4 style="margin-bottom: 10px; color: var(--primary);">Tiền Lãi Ròng Ước Tính</h4>
+                            <div id="finProfit" style="font-size: 2.2rem; font-weight: 800; color: var(--green); font-family: 'Merriweather', serif;">0 VNĐ</div>
+                            <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                                <button class="btn btn-accent" onclick="window.updateFinance()">💾 Lưu Chi Phí</button>
+                                <button class="btn btn-zalo" onclick="window.pushDailyReportToZalo(true)">📲 Báo Lãi &amp; Doanh Thu Về Zalo</button>
+                                <button class="btn btn-outline" onclick="window.resetFinance()">🔄 Reset Tháng Mới</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CẤU HÌNH THANH TOÁN (MÃ QR) -->
+                <div class="card">
+                    <h3>💳 Cấu Hình Thanh Toán Ngân Hàng &amp; VietQR</h3>
+                    <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Trang thanh toán sẽ tự động ưu tiên hiển thị <strong>Ảnh QR tùy chỉnh</strong>. Nếu không có ảnh, hệ thống sẽ hiển thị <strong>Mã VietQR tự động</strong> dựa trên Thông tin ngân hàng.</p>
+
+                    <div class="grid-2" style="margin-bottom: 0;">
+                        <div style="background: var(--surface-soft); padding: 1.2rem; border-radius: 10px; border: 1px dashed var(--border);">
+                            <h4 style="color: var(--primary); margin-bottom: 12px; font-family: 'Merriweather', serif;">1. Thông tin Ngân hàng (Tạo VietQR)</h4>
+                            <div class="input-group">
+                                <label>Ngân hàng hưởng thụ</label>
+                                <select id="bankId">
+                                    <option value="MB">MBBank (Ngân hàng Quân Đội)</option>
+                                    <option value="VCB">Vietcombank</option>
+                                    <option value="TCB">Techcombank</option>
+                                    <option value="ICB">VietinBank</option>
+                                    <option value="BIDV">BIDV</option>
+                                    <option value="VPB">VPBank</option>
+                                    <option value="ACB">ACB</option>
+                                    <option value="STB">Sacombank</option>
+                                    <option value="TPB">TPBank</option>
+                                    <option value="HDB">HDBank</option>
+                                    <option value="VIB">VIB</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Số tài khoản</label>
+                                <input type="text" id="bankAccNo" placeholder="Nhập số tài khoản...">
+                            </div>
+                            <div class="input-group">
+                                <label>Tên chủ tài khoản (Viết Hoa Không Dấu)</label>
+                                <input type="text" id="bankAccName" placeholder="VD: NGUYEN VAN A">
+                            </div>
+                            <div style="text-align: right;">
+                                <button class="btn btn-accent" onclick="window.saveBankConfig()">💾 Lưu Thông Tin Ngân Hàng</button>
+                            </div>
+                        </div>
+
+                        <div style="background: var(--surface-soft); padding: 1.2rem; border-radius: 10px; border: 1px dashed var(--border); display: flex; flex-direction: column;">
+                            <h4 style="color: var(--primary); margin-bottom: 12px; font-family: 'Merriweather', serif;">2. Ảnh QR Tùy Chỉnh</h4>
+                            <div class="input-group">
+                                <label>Tải lên mã QR của bạn</label>
+                                <input type="file" id="qrFile" accept="image/*" onchange="window.previewQR(event)">
+                            </div>
+                            <div style="flex-grow: 1; display: flex; justify-content: center; align-items: center; margin-bottom: 12px;">
+                                <img id="qrPreviewCurrent" src="https://via.placeholder.com/150?text=Chua+Co+QR" style="max-height: 140px; border-radius: 8px; border: 1px dashed var(--border); background: #fff; padding: 5px; object-fit: contain;">
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <button class="btn btn-danger" onclick="window.deleteCustomQR()">🗑 Xóa Ảnh QR</button>
+                                <button class="btn btn-accent" onclick="window.saveQRCode()">💾 Lưu Ảnh Mới</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. KẾT NỐI ZALO 24/7 & BANNER SỰ KIỆN -->
+            <div class="admin-section" data-section="zalo" id="sec-zalo">
+                <!-- KẾT NỐI ZALO & THÔNG BÁO TỰ ĐỘNG -->
+                <div class="card zalo-card">
+                    <h3>
+                        <span>💬 Kết Nối Zalo - Báo Cáo Tự Động (Hết Nguyên Liệu, Hết Món, Doanh Thu &amp; Món Bán)</span>
+                        <span class="badge" id="zaloStatusBadge" style="background:#E3F2FD; color:var(--zalo);">Chưa cấu hình</span>
+                    </h3>
+
+                    <div class="zalo-info-bar">
+                        <span>⏱️ <b id="zaloNextRunText">—</b></span>
+                        <span>📨 <b id="zaloLastSentText">—</b></span>
+                        <span>🔁 <b id="zaloWatcherText">—</b></span>
+                    </div>
+                    <div id="zaloErrorText" class="zalo-err"></div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <button class="btn btn-info" onclick="window.testZaloConnection()">🔔 Gửi Test Zalo</button>
+                        <button class="btn btn-danger" onclick="window.pushStockAlertToZalo(true)">⚠️ Báo Hết Nguyên Liệu / Hết Món Ngay</button>
+                        <button class="btn btn-green" onclick="window.pushDailyReportToZalo(true)">📊 Đẩy Báo Cáo Doanh Thu &amp; Món Bán Hôm Nay</button>
+                    </div>
+
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
+                            <strong style="font-size:0.85rem; color:var(--primary);">Bản xem trước nội dung tin nhắn Zalo gần nhất:</strong>
+                            <div style="display:flex; gap:8px;">
+                                <button class="btn btn-primary btn-xs" onclick="window.copyLatestZaloMessage()">📋 Copy Tin Nhắn</button>
+                                <button class="btn btn-zalo btn-xs" onclick="window.openZaloDirectChat()">💬 Mở Zalo Dán Gửi Ngay</button>
+                            </div>
+                        </div>
+                        <div id="zaloMessagePreview" class="zalo-preview-box">Chưa có bản tin nào được tạo. Hãy bấm "Đẩy Báo Cáo Doanh Thu &amp; Món Bán Hôm Nay" hoặc "Báo Hết Nguyên Liệu / Hết Món Ngay" để xem và gửi về Zalo!</div>
+                    </div>
+
+                    <!-- PHẦN ĐƯỢC BẢO VỆ: CHỈ MỞ KHI CÓ MÃ ĐĂNG NHẬP RIÊNG -->
+                    <div id="zaloLockedView" class="zalo-lock-banner" style="margin-top:16px;">
+                        <div style="font-size:2rem; line-height:1;">🔒</div>
+                        <strong style="display:block; color:var(--zalo); font-family:'Merriweather', serif; margin:8px 0 6px; font-size:1rem;">Khu Vực Kết Nối Zalo Đang Được Bảo Vệ</strong>
+                        <p style="font-size:0.82rem; color:#555; margin-bottom:10px;">Token, Chat ID, Webhook và các tuỳ chọn gửi tự động được ẩn hoàn toàn.<br>Bạn phải nhập <b>Mã bảo mật Zalo</b> riêng biệt mới chỉnh sửa được phần này.</p>
+                        <div id="zaloLockedSummary" class="zalo-preview-box" style="max-height:none; text-align:left;">Đang tải thông tin cấu hình...</div>
+                        <button class="btn btn-zalo" style="margin-top:12px;" onclick="window.openZaloUnlockModal()">🔐 Nhập Mã &amp; Mở Cấu Hình</button>
+                    </div>
+
+                    <div id="zaloUnlockedView" style="display:none; margin-top:16px;">
+                        <div class="zalo-lock-bar">
+                            <strong style="font-size:0.85rem; color:var(--green);">🔓 Đã mở khoá cấu hình Zalo — tự động khoá lại sau 10 phút không thao tác</strong>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button class="btn btn-accent btn-xs" onclick="window.openZaloChangeCodeModal()">🗝️ Đổi Mã Bảo Mật</button>
+                                <button class="btn btn-danger btn-xs" onclick="window.lockZaloPanel()">🔒 Khóa Lại</button>
+                            </div>
+                        </div>
+
+                        <div class="grid-2" style="margin-bottom: 0;">
+                            <div>
+                                <div class="input-group">
+                                    <label>Phương thức kết nối Zalo</label>
+                                    <select id="zaloMode" onchange="window.toggleZaloModeUI()">
+                                        <option value="zalo_bot">1. Zalo Bot Creator trực tiếp (Dán Token từ Bot MÊ ĐÁ Assistant)</option>
+                                        <option value="webhook">2. Webhook trung gian (Make.com, n8n, Google Apps Script)</option>
+                                        <option value="zalo_oa">3. Zalo Official Account (OA) API (Access Token + User ID)</option>
+                                    </select>
+                                </div>
+
+                                <div id="zaloBotBox">
+                                    <div class="input-group">
+                                        <label>1. Zalo Bot Token (Copy từ tin nhắn khởi tạo Bot)</label>
+                                        <div class="secret-wrap">
+                                            <input type="password" id="zaloBotToken" placeholder="VD: 632062519408110757:vIpdvHwrePfINf..." autocomplete="off">
+                                            <button type="button" class="btn btn-zalo btn-xs" onclick="window.toggleSecret('zaloBotToken', this)">👁 Hiện</button>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:var(--red); font-weight:600;">*Token là khoá bí mật của Bot. Được lưu trên Firebase và KHÔNG còn nằm trong mã nguồn của trang này.</span>
+                                    </div>
+                                    <div class="input-group">
+                                        <label>2. Chat ID nhận báo cáo (Nhắn 1 câu bất kỳ cho Bot trên Zalo rồi bấm nút bên cạnh)</label>
+                                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                            <input type="text" id="zaloBotChatId" style="flex: 1; min-width: 180px;" placeholder="Dán Chat ID hoặc bấm nút bên cạnh..." autocomplete="off">
+                                            <button type="button" class="btn btn-zalo" style="white-space: nowrap;" onclick="window.fetchZaloBotChatId()">🔍 Bắt Chat ID Tự Động</button>
+                                            <button type="button" class="btn btn-primary" style="white-space: nowrap;" onclick="window.openZaloGetUpdatesTab()">🌐 Mở Link Lấy Chat ID</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="zaloWebhookBox" style="display:none;">
+                                    <div class="input-group">
+                                        <label>Webhook URL nhận tin nhắn đẩy về Zalo</label>
+                                        <input type="url" id="zaloWebhookUrl" placeholder="https://hook.eu1.make.com/... hoặc https://script.google.com/macros/s/...">
+                                    </div>
+                                </div>
+
+                                <div id="zaloOABox" style="display:none;">
+                                    <div class="input-group">
+                                        <label>Zalo OA Access Token</label>
+                                        <div class="secret-wrap">
+                                            <input type="password" id="zaloOAToken" placeholder="Nhập Access Token của Zalo OA..." autocomplete="off">
+                                            <button type="button" class="btn btn-zalo btn-xs" onclick="window.toggleSecret('zaloOAToken', this)">👁 Hiện</button>
+                                        </div>
+                                    </div>
+                                    <div class="input-group">
+                                        <label>Zalo User ID người nhận (Admin/Chủ quán)</label>
+                                        <input type="text" id="zaloOAUserId" placeholder="VD: 8491234567890123456">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>Webhook Proxy (Tùy chọn nếu trình duyệt chặn CORS khi gọi thẳng Zalo OA)</label>
+                                        <input type="url" id="zaloCorsProxy" placeholder="Để trống hoặc nhập URL Google Apps Script / Cloudflare Worker...">
+                                    </div>
+                                </div>
+
+                                <div class="input-group" style="margin-bottom: 0;">
+                                    <label>Số điện thoại Zalo nhận tin (Dùng để mở nhanh khung chat Zalo)</label>
+                                    <input type="text" id="zaloPhone" placeholder="VD: 0987654321">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style="display:block; font-size:0.85rem; font-weight:700; margin-bottom:8px; color:var(--primary);">Tùy chọn tự động đẩy về Zalo:</label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="zaloEnableAuto" checked>
+                                    <span>Bật tự động đẩy thông báo về Zalo</span>
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="zaloNotifyLowStock" checked>
+                                    <span>⚠️ Báo ngay khi HẾT NGUYÊN LIỆU hoặc SẮP HẾT</span>
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="zaloNotifyOutProduct" checked>
+                                    <span>🚫 Báo ngay khi HẾT MÓN (Không đủ nguyên liệu pha chế)</span>
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="zaloNotifyOrderDaily" checked>
+                                    <span>💰 Báo chi tiết ĐƠN MỚI + TỔNG TIỀN &amp; MÓN BÁN TRONG NGÀY</span>
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="zaloAutoDailySummary" checked>
+                                    <span>📅 Tự động gửi BÁO CÁO TỔNG KẾT CUỐI NGÀY lúc <input type="number" id="zaloSummaryHour" value="21" min="0" max="23" style="width:55px; padding:2px 6px; display:inline-block;"> giờ</span>
+                                </label>
+
+                                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+                                    <button class="btn btn-zalo" onclick="window.saveZaloConfig()">💾 Lưu Cấu Hình Zalo</button>
+                                    <button class="btn btn-primary" onclick="window.runZaloAutoNow()">⚡ Chạy Ngay Các Tác Vụ Tự Động</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CẤU HÌNH BANNER SỰ KIỆN -->
+                <div class="card">
+                    <h3>🎉 Tùy Chỉnh Banner Sự Kiện Trang Chủ</h3>
+                    <div class="grid-2" style="margin-bottom: 0.5rem;">
                         <div class="input-group">
-                            <label>Zalo User ID người nhận (Admin/Chủ quán)</label>
-                            <input type="text" id="zaloOAUserId" placeholder="VD: 8491234567890123456">
+                            <label>Tiêu đề sự kiện (vd: Tuần Lễ Sinh Viên)</label>
+                            <input type="text" id="eventTitle" placeholder="Nhập tiêu đề...">
                         </div>
                         <div class="input-group">
-                            <label>Webhook Proxy (Tùy chọn nếu trình duyệt chặn CORS khi gọi thẳng Zalo OA)</label>
-                            <input type="url" id="zaloCorsProxy" placeholder="Để trống hoặc nhập URL Google Apps Script / Cloudflare Worker...">
+                            <label>Mô tả ngắn (vd: Mua 2 tặng 1...)</label>
+                            <input type="text" id="eventDesc" placeholder="Nhập mô tả sự kiện...">
                         </div>
                     </div>
-
-                    <div class="input-group">
-                        <label>Số điện thoại Zalo nhận tin (Dùng để mở nhanh khung chat Zalo)</label>
-                        <input type="text" id="zaloPhone" placeholder="VD: 0987654321">
-                    </div>
-                </div>
-
-                <div>
-                    <label style="display:block; font-size:0.85rem; font-weight:700; margin-bottom:8px; color:var(--primary);">Tùy chọn tự động đẩy về Zalo:</label>
-                    <label class="checkbox-row">
-                        <input type="checkbox" id="zaloEnableAuto" checked>
-                        <span>Bật tự động đẩy thông báo về Zalo</span>
-                    </label>
-                    <label class="checkbox-row">
-                        <input type="checkbox" id="zaloNotifyLowStock" checked>
-                        <span>⚠️ Báo ngay khi HẾT NGUYÊN LIỆU hoặc SẮP HẾT</span>
-                    </label>
-                    <label class="checkbox-row">
-                        <input type="checkbox" id="zaloNotifyOutProduct" checked>
-                        <span>🚫 Báo ngay khi HẾT MÓN (Không đủ nguyên liệu pha chế)</span>
-                    </label>
-                    <label class="checkbox-row">
-                        <input type="checkbox" id="zaloNotifyOrderDaily" checked>
-                        <span>💰 Báo chi tiết ĐƠN MỚI + TỔNG TIỀN & MÓN BÁN TRONG NGÀY</span>
-                    </label>
-                    <label class="checkbox-row">
-                        <input type="checkbox" id="zaloAutoDailySummary" checked>
-                        <span>📅 Tự động gửi BÁO CÁO TỔNG KẾT CUỐI NGÀY lúc <input type="number" id="zaloSummaryHour" value="21" min="0" max="23" style="width:55px; padding:2px 6px; display:inline-block;"> giờ (máy chủ tự kiểm tra mỗi 15 phút)</span>
-                    </label>
-
-                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
-                        <button class="btn btn-zalo" onclick="window.saveZaloConfig()">💾 Lưu Cấu Hình Zalo</button>
-                        <button class="btn btn-primary" onclick="window.runZaloAutoNow()">⚡ Chạy Ngay Các Tác Vụ Tự Động</button>
-                    </div>
-                </div>
-            </div>
-            </div><!-- /#zaloUnlockedView -->
-        </div>
-
-        <!-- CẤU HÌNH BANNER SỰ KIỆN -->
-        <div class="card">
-            <h3>🎉 Tùy Chỉnh Banner Sự Kiện</h3>
-            <div class="grid-2">
-                <div class="input-group">
-                    <label>Tiêu đề sự kiện (vd: Tuần Lễ Sinh Viên)</label>
-                    <input type="text" id="eventTitle" placeholder="Nhập tiêu đề...">
-                </div>
-                <div class="input-group">
-                    <label>Mô tả ngắn (vd: Mua 2 tặng 1...)</label>
-                    <input type="text" id="eventDesc" placeholder="Nhập mô tả sự kiện...">
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="input-group" style="flex: 1;">
-                    <label>Màu nền Banner</label>
-                    <div class="color-picker-wrapper">
-                        <input type="color" id="eventBgColor" value="#FFEBE6">
-                        <span style="font-size: 0.85rem; color: #666;">Chọn màu nền</span>
-                    </div>
-                </div>
-                <div class="input-group" style="flex: 1;">
-                    <label>Hiển thị Banner?</label>
-                    <select id="eventIsActive">
-                        <option value="true">Bật (Hiển thị)</option>
-                        <option value="false">Tắt (Ẩn)</option>
-                    </select>
-                </div>
-                <button class="btn btn-accent" style="height: 35px; margin-bottom: 2px;" onclick="window.saveEventConfig()">Lưu Cấu Hình Sự Kiện</button>
-            </div>
-        </div>
-
-        <!-- BÁO CÁO TÀI CHÍNH & TÍNH LÃI -->
-        <div class="card">
-            <h3>
-                📊 Báo Cáo Tài Chính & Tính Tiền Lãi
-                <a href="baocao.html" class="btn btn-info" style="font-size: 0.9rem; padding: 6px 16px;">📈 Xem Báo Cáo Chi Tiết</a>
-            </h3>
-            <div class="grid-2">
-                <div>
-                    <div class="input-group">
-                        <label>Tổng Doanh Thu (VNĐ) <br><span style="font-size: 0.75rem; color: var(--green); font-weight: normal;">*Tự động cộng dồn từ giỏ hàng khách thanh toán thành công</span></label>
-                        <input type="number" id="finRevenue" readonly style="background-color: #f0f0f0; cursor: not-allowed; font-weight: bold; color: var(--green);">
-                    </div>
-                    <div class="input-group">
-                        <label>Tổng Chi Phí Nhập Nguyên Liệu (VNĐ)</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="number" id="finIng" placeholder="0" oninput="window.calculateProfitUI()">
-                            <button class="btn btn-info" onclick="window.addManualCost('finIng')" style="white-space: nowrap;">+ Cộng dồn</button>
+                    <div class="form-row" style="margin-bottom: 0;">
+                        <div class="input-group" style="flex: 1;">
+                            <label>Màu nền Banner</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="eventBgColor" value="#FFEBE6">
+                                <span style="font-size: 0.85rem; color: #666;">Chọn màu nền</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="input-group">
-                        <label>Các Chi Phí Khác (Điện, nước, nhân công...) (VNĐ)</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="number" id="finFixed" placeholder="0" oninput="window.calculateProfitUI()">
-                            <button class="btn btn-info" onclick="window.addManualCost('finFixed')" style="white-space: nowrap;">+ Cộng dồn</button>
+                        <div class="input-group" style="flex: 1;">
+                            <label>Hiển thị Banner?</label>
+                            <select id="eventIsActive">
+                                <option value="true">Bật (Hiển thị)</option>
+                                <option value="false">Tắt (Ẩn)</option>
+                            </select>
                         </div>
-                    </div>
-                </div>
-                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; background: #faf5ed; border-radius: 8px; border: 1px dashed var(--border); padding: 1.5rem;">
-                    <h4 style="margin-bottom: 15px; color: var(--primary);">Tiền Lãi Ước Tính</h4>
-                    <div id="finProfit" style="font-size: 2.2rem; font-weight: 700; color: var(--green);">0 VNĐ</div>
-                    <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-                        <button class="btn btn-accent" onclick="window.updateFinance()">💾 Lưu Chi Phí</button>
-                        <button class="btn btn-zalo" onclick="window.pushDailyReportToZalo(true)">📲 Báo Lãi & Doanh Thu Về Zalo</button>
-                        <button class="btn" style="background:#e0e0e0; color:#333;" onclick="window.resetFinance()">🔄 Reset Tháng Mới</button>
+                        <button class="btn btn-accent" style="height: 38px;" onclick="window.saveEventConfig()">💾 Lưu Cấu Hình Sự Kiện</button>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- CẤU HÌNH THANH TOÁN (MÃ QR) -->
-        <div class="card">
-            <h3>💳 Cấu Hình Thanh Toán</h3>
-            <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Trang thanh toán sẽ tự động ưu tiên hiển thị <strong>Ảnh QR tùy chỉnh</strong>. Nếu không có ảnh, hệ thống sẽ hiển thị <strong>Mã VietQR tự động</strong> dựa trên Thông tin ngân hàng.</p>
-
-            <div class="grid-2">
-                <div style="background: #faf5ed; padding: 1rem; border-radius: 8px; border: 1px dashed var(--border);">
-                    <h4 style="color: var(--primary); margin-bottom: 10px; font-family: 'Merriweather', serif;">1. Thông tin Ngân hàng (Tạo VietQR)</h4>
-                    <div class="input-group">
-                        <label>Ngân hàng hưởng thụ</label>
-                        <select id="bankId">
-                            <option value="MB">MBBank (Ngân hàng Quân Đội)</option>
-                            <option value="VCB">Vietcombank</option>
-                            <option value="TCB">Techcombank</option>
-                            <option value="ICB">VietinBank</option>
-                            <option value="BIDV">BIDV</option>
-                            <option value="VPB">VPBank</option>
-                            <option value="ACB">ACB</option>
-                            <option value="STB">Sacombank</option>
-                            <option value="TPB">TPBank</option>
-                            <option value="HDB">HDBank</option>
-                            <option value="VIB">VIB</option>
-                        </select>
-                    </div>
-                    <div class="input-group">
-                        <label>Số tài khoản</label>
-                        <input type="text" id="bankAccNo" placeholder="Nhập số tài khoản...">
-                    </div>
-                    <div class="input-group">
-                        <label>Tên chủ tài khoản (Viết Hoa Không Dấu)</label>
-                        <input type="text" id="bankAccName" placeholder="VD: NGUYEN VAN A">
-                    </div>
-                    <div style="text-align: right;">
-                        <button class="btn btn-accent" onclick="window.saveBankConfig()">Lưu Thông Tin</button>
-                    </div>
-                </div>
-
-                <div style="background: #faf5ed; padding: 1rem; border-radius: 8px; border: 1px dashed var(--border); display: flex; flex-direction: column;">
-                    <h4 style="color: var(--primary); margin-bottom: 10px; font-family: 'Merriweather', serif;">2. Ảnh QR Tùy Chỉnh</h4>
-                    <div class="input-group">
-                        <label>Tải lên mã QR của bạn</label>
-                        <input type="file" id="qrFile" accept="image/*" onchange="window.previewQR(event)">
-                    </div>
-                    <div style="flex-grow: 1; display: flex; justify-content: center; align-items: center; margin-bottom: 10px;">
-                        <img id="qrPreviewCurrent" src="https://via.placeholder.com/150?text=Chua+Co+QR" style="max-height: 140px; border-radius: 8px; border: 1px dashed var(--border); background: #fff; padding: 5px; object-fit: contain;">
-                    </div>
-                    <div style="display: flex; justify-content: space-between;">
-                        <button class="btn btn-danger" onclick="window.deleteCustomQR()">Xóa Ảnh QR</button>
-                        <button class="btn btn-accent" onclick="window.saveQRCode()">Lưu Ảnh Mới</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="grid-2">
-            <!-- QUẢN LÝ NGUYÊN LIỆU -->
-            <div class="card">
-                <h3>📦 Kho Nguyên Liệu
-                    <button class="btn btn-primary" onclick="window.openIngredientModal()">+ Thêm</button>
-                </h3>
-                <table style="font-size: 0.85rem;">
-                    <thead>
-                        <tr><th>Tên & Tồn Kho</th><th>Trạng Thái</th><th style="width: 150px;">Thao tác</th></tr>
-                    </thead>
-                    <tbody id="inventoryTable"></tbody>
-                </table>
-            </div>
-
-            <!-- QUẢN LÝ SẢN PHẨM -->
-            <div class="card">
-                <h3>☕ Quản Lý Thực Đơn
-                    <button class="btn btn-primary" onclick="window.openProductModal()">+ Thêm Món</button>
-                </h3>
-                <table style="font-size: 0.85rem;">
-                    <thead>
-                        <tr><th>Tên Món & Giá</th><th>Khả năng bán</th><th style="width: 130px;">Thao tác</th></tr>
-                    </thead>
-                    <tbody id="productStockTable"></tbody>
-                </table>
-            </div>
-        </div>
-
-    </div>
+        </div><!-- /.main-content -->
+    </div><!-- /.admin-layout -->
 
     <!-- CÁC MODAL ẨN -->
     <div id="modalZaloUnlock" class="modal" style="z-index: 1002;"><div class="modal-content" style="width: 420px;"><div class="modal-header">🔐 Mở Khoá Cấu Hình Zalo</div><p style="font-size:0.82rem; color:#666; margin-bottom:1rem;">Khu vực này chứa Token Bot, Chat ID và Webhook. Nhập mã bảo mật riêng để tiếp tục.</p><div class="input-group"><label>Mã bảo mật Zalo</label><input type="password" id="zuCode" placeholder="Nhập mã bảo mật..." autocomplete="off" onkeydown="if(event.key==='Enter') window.verifyZaloCode()"></div><div id="zuHint" style="display:none; font-size:0.78rem; color:var(--amber); font-weight:700; margin-bottom:1rem;"></div><div style="display: flex; gap: 10px; justify-content: flex-end;"><button class="btn" style="background:#ccc; color:#000;" onclick="window.closeZaloUnlock()">Hủy</button><button class="btn btn-zalo" onclick="window.verifyZaloCode()">🔓 Mở Khoá</button></div></div></div>
@@ -403,34 +892,28 @@
     <div id="modalIngredient" class="modal"><div class="modal-content"><div class="modal-header" id="ingModalTitle">Thêm Nguyên Liệu Mới</div><input type="hidden" id="ingEditId"><div class="input-group"><label>Tên Nguyên Liệu</label><input type="text" id="ingName"></div><div class="form-row"><div class="input-group"><label>Số lượng</label><input type="number" id="ingQuantity"></div><div class="input-group"><label>Đơn vị (g, ml...)</label><input type="text" id="ingUnit"></div></div><div class="input-group" id="ingCostGroup"><label>Chi phí nhập ban đầu (VNĐ)</label><input type="number" id="ingCost"></div><div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1rem;"><button class="btn" style="background:#ccc; color:#000;" onclick="window.closeModals()">Hủy</button><button class="btn btn-accent" onclick="window.saveIngredient()">Lưu Nguyên Liệu</button></div></div></div>
     <div id="modalProduct" class="modal"><div class="modal-content"><div class="modal-header" id="prodModalTitle">Thêm Sản Phẩm Mới</div><input type="hidden" id="prodEditId"><div class="input-group"><label>Tên đồ uống</label><input type="text" id="pName"></div><div class="input-group"><label>Mô tả đồ uống</label><textarea id="pDesc"></textarea></div><div class="input-group"><label>Giá bán (VNĐ)</label><input type="number" id="pPrice"></div><div class="input-group"><label>Hình ảnh sản phẩm</label><input type="file" id="pFile" accept="image/*" onchange="window.previewImageProduct(event)"><input type="hidden" id="pImgBase64"><div style="margin-top: 8px;"><img id="imgPreview" class="preview-img" style="display:none;" src=""></div><div id="imgLoading" style="display:none; color: var(--accent); font-size: 0.85rem; font-weight: bold; margin-top: 5px;">⏳ Đang xử lý ảnh...</div></div><hr style="margin: 1.5rem 0; border: 0; border-top: 1px dashed var(--border);"><label style="font-size: 0.9rem; font-weight: 600; color:var(--primary);">Định lượng công thức:</label><div id="recipeInputs" style="margin-top: 10px; max-height: 150px; overflow-y: auto; background: #faf5ed; padding: 10px; border-radius: 6px;"></div><div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.5rem;"><button class="btn" style="background:#ccc; color:#000;" onclick="window.closeModals()">Hủy</button><button class="btn btn-accent" id="btnSaveProduct" onclick="window.saveProduct()">Lưu Sản Phẩm</button></div></div></div>
 
-    <!-- TÍCH HỢP FIREBASE (Dạng Module chuẩn) -->
+    <!-- TÍCH HỢP FIREBASE (ĐÃ TỐI ƯU HIỆU NĂNG & REALTIME SYNC) -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+        import { collection, query, onSnapshot, getDocs, doc, getDoc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
         import {
+            db,
             readyAdmin as medaAuthReady,
             loginAdmin as medaLogin,
             logoutAdmin as medaLogout,
             changeAdminPassword as medaChangePassword,
-            callFn
+            callFn,
+            getOrderTimeMs,
+            getOrderDateKeyVN,
+            fmtDateVN
         } from "./assets/meda.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAtZN8CGdH0M-OTs9Z2gGCsiA2AWJ0WRXg",
-            authDomain: "meda-e0955.firebaseapp.com",
-            projectId: "meda-e0955",
-            storageBucket: "meda-e0955.firebasestorage.app",
-            messagingSenderId: "446317572827",
-            appId: "1:446317572827:web:bdad243a1e5ba1ceba12fe",
-            measurementId: "G-8FVX96XD07"
-        };
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
 
         // Biến toàn cục
         let globalProducts = [];
         let globalInventory = [];
         let globalOrders = [];
+        let ordersUnsubscribe = null;
+        let zaloAutoIntervalId = null;
+
         let globalZaloConfig = {
             mode: 'zalo_bot',
             botToken: '',
@@ -453,29 +936,62 @@
         let tempQRBase64 = "";
 
         // ======== HỆ THỐNG BẢO MẬT KHU VỰC KẾT NỐI ZALO ========
-        const ZALO_CODE_DEFAULT = 'meda2026';   // mã mặc định lần đầu - nên đổi ngay sau khi mở
-        const ZALO_IDLE_MS = 10 * 60 * 1000;  // tự khoá sau 10 phút không thao tác
+        const ZALO_CODE_DEFAULT = 'meda2026';
+        const ZALO_IDLE_MS = 10 * 60 * 1000;
 
         let zaloUnlocked = false;
         let zaloIdleTimer = null;
         let zaloLastError = '';
         let zaloCodeBootstrapped = false;
 
-        // UI Helpers
-        function showLoader() { document.getElementById('globalLoader').style.display = 'flex'; }
-        function hideLoader() { document.getElementById('globalLoader').style.display = 'none'; }
+        const $ = (id) => document.getElementById(id);
+        function showLoader() { $('globalLoader').style.display = 'flex'; }
+        function hideLoader() { $('globalLoader').style.display = 'none'; }
         window.closeModals = function() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
 
+        // Dọn dẹp listener & timer khi đóng trang
+        window.addEventListener('beforeunload', () => {
+            if (ordersUnsubscribe) { ordersUnsubscribe(); ordersUnsubscribe = null; }
+            if (zaloAutoIntervalId) { clearInterval(zaloAutoIntervalId); zaloAutoIntervalId = null; }
+        });
+
+        // ======== ĐIỀU HƯỚNG TAB TRONG TRANG QUẢN TRỊ ========
+        window.switchAdminSection = function(sec) {
+            document.querySelectorAll('#sidebarSectionNav .nav-item-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-sec') === sec);
+            });
+            const sections = document.querySelectorAll('.admin-section');
+            sections.forEach(el => {
+                if (sec === 'all') {
+                    el.style.display = '';
+                    if (el.id === 'sec-stock-grid') {
+                        $('sec-inventory').style.display = '';
+                        $('sec-menu').style.display = '';
+                        el.style.gridTemplateColumns = '';
+                    }
+                } else {
+                    const tags = (el.getAttribute('data-section') || '').split(/\s+/);
+                    const match = tags.includes(sec);
+                    el.style.display = match ? '' : 'none';
+                    if (el.id === 'sec-stock-grid' && match) {
+                        $('sec-inventory').style.display = (sec === 'inventory') ? '' : 'none';
+                        $('sec-menu').style.display = (sec === 'menu') ? '' : 'none';
+                        el.style.gridTemplateColumns = '1fr';
+                    }
+                }
+            });
+        }
+
         window.toggleZaloModeUI = function() {
-            const mode = document.getElementById('zaloMode').value;
-            document.getElementById('zaloBotBox').style.display = mode === 'zalo_bot' ? 'block' : 'none';
-            document.getElementById('zaloWebhookBox').style.display = mode === 'webhook' ? 'block' : 'none';
-            document.getElementById('zaloOABox').style.display = mode === 'zalo_oa' ? 'block' : 'none';
+            const mode = $('zaloMode').value;
+            $('zaloBotBox').style.display = mode === 'zalo_bot' ? 'block' : 'none';
+            $('zaloWebhookBox').style.display = mode === 'webhook' ? 'block' : 'none';
+            $('zaloOABox').style.display = mode === 'zalo_oa' ? 'block' : 'none';
         }
 
         // ======== TIỆN ÍCH ========
         function fmtDate(d) {
-            return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
+            return fmtDateVN(d);
         }
         function maskSecret(s) {
             if (!s) return '(chưa cấu hình)';
@@ -497,7 +1013,6 @@
             }
             return 'fb:' + h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
         }
-        const $ = (id) => document.getElementById(id);
 
         // ======== KHOÁ / MỞ KHOÁ KHU VỰC KẾT NỐI ZALO ========
         window.toggleSecret = function(inputId, btn) {
@@ -544,7 +1059,6 @@
             };
         }
 
-        // Tóm tắt dạng che kín, hiển thị khi khu vực đang khoá
         function renderZaloLockedSummary() {
             const box = $('zaloLockedSummary');
             if (!box) return;
@@ -645,7 +1159,6 @@
             alert("🗝️ Đã đổi mã bảo mật Zalo thành công!");
         }
 
-        // Gắn sự kiện chống rò rỉ khi khoá
         document.addEventListener('DOMContentLoaded', () => {
             const view = $('zaloUnlockedView');
             if (view) {
@@ -675,40 +1188,44 @@
             badge.textContent = (zaloUnlocked ? "🔓 " : "🔒 ") + badge.textContent;
         }
 
-        // BẢO MẬT & ĐĂNG NHẬP
+        // ======== BẢO MẬT & ĐĂNG NHẬP ========
         (async function bootAdmin() {
             try {
                 const u = await medaAuthReady();
                 if (u) {
-                    document.getElementById('loginOverlay').style.display = 'none';
+                    $('loginOverlay').style.display = 'none';
                     loadAllData();
                 }
             } catch (e) { /* chưa đăng nhập -> hiện màn hình login */ }
         })();
 
         window.loginAdmin = async function() {
-            const pass = document.getElementById('adminPass').value;
+            const pass = $('adminPass').value;
             if (!pass) return alert("Vui lòng nhập mật khẩu!");
             try {
                 await medaLogin(pass);
-                document.getElementById('loginOverlay').style.display = 'none';
+                $('loginOverlay').style.display = 'none';
                 loadAllData();
             } catch (e) {
                 alert((e && e.message) ? e.message : "Sai tài khoản hoặc mật khẩu!");
             }
         }
 
-        window.logoutAdmin = function() { medaLogout(); }
+        window.logoutAdmin = function() {
+            if (ordersUnsubscribe) { ordersUnsubscribe(); ordersUnsubscribe = null; }
+            if (zaloAutoIntervalId) { clearInterval(zaloAutoIntervalId); zaloAutoIntervalId = null; }
+            medaLogout();
+        }
 
         window.openForgotModal = function() {
-            document.getElementById('fgUser').value = 'admin';
-            document.getElementById('fgCode').value = '';
-            document.getElementById('fgNewPass').value = '';
-            document.getElementById('modalForgot').style.display = 'flex';
+            $('fgUser').value = 'admin';
+            $('fgCode').value = '';
+            $('fgNewPass').value = '';
+            $('modalForgot').style.display = 'flex';
         }
         window.processResetPassword = async function() {
-            const code = (document.getElementById('fgCode').value || '').trim();
-            const newPass = (document.getElementById('fgNewPass').value || '').trim();
+            const code = ($('fgCode').value || '').trim();
+            const newPass = ($('fgNewPass').value || '').trim();
             if (code !== 'meda' && code !== 'meda2026') {
                 return alert('❌ Mã khôi phục không đúng! (Mã mặc định: meda2026)');
             }
@@ -722,98 +1239,258 @@
             window.closeModals();
             alert('✅ Đã đặt lại mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.');
         }
-        window.openChangePassModal = function() { document.getElementById('modalChangePass').style.display = 'flex'; }
+        window.openChangePassModal = function() { $('modalChangePass').style.display = 'flex'; }
         window.saveNewPassword = async function() {
-            const oldPass = document.getElementById('cpCurrentPass').value;
-            const newPass = document.getElementById('cpNewPass').value;
-            if (newPass.length < 6 || newPass !== document.getElementById('cpConfirmPass').value) {
+            const oldPass = $('cpCurrentPass').value;
+            const newPass = $('cpNewPass').value;
+            if (newPass.length < 6 || newPass !== $('cpConfirmPass').value) {
                 return alert("Mật khẩu mới không hợp lệ hoặc không khớp!");
             }
             try {
                 await medaChangePassword(oldPass, newPass);
                 alert("Đổi mật khẩu thành công! Vui lòng đăng nhập lại.");
-                medaLogout();
+                window.logoutAdmin();
             } catch (e) {
                 alert("❌ " + ((e && e.message) ? e.message : 'Đổi mật khẩu thất bại.'));
             }
         }
 
-        // TẢI TOÀN BỘ DỮ LIỆU TỪ CLOUD
+        // ======== ĐỒNG BỘ DỮ LIỆU & REALTIME ORDERS ========
+        function startRealtimeOrdersListener() {
+            if (ordersUnsubscribe) {
+                ordersUnsubscribe();
+                ordersUnsubscribe = null;
+            }
+            const q = query(collection(db, "orders"));
+            ordersUnsubscribe = onSnapshot(q, (snapshot) => {
+                const list = [];
+                snapshot.forEach(d => {
+                    list.push({ id: d.id, ...d.data() });
+                });
+                // Sắp xếp chuẩn xác đơn mới nhất lên đầu
+                list.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
+                globalOrders = list;
+                window.renderOrdersAdmin();
+                updateDashboardKPIs();
+                const syncEl = $('lastSyncTimeText');
+                if (syncEl) syncEl.textContent = '🟢 Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
+            });
+        }
+
         async function loadAllData() {
             showLoader();
             try {
-                const [eventSnap, bankSnap, finSnap, invSnap, prodSnap, ordersSnap] = await Promise.all([
+                // Tải song song toàn bộ cấu hình, kho và sản phẩm trong 1 lượt duy nhất (loại bỏ các lần gọi trùng lặp)
+                const [eventSnap, bankSnap, finSnap, zaloCfg, invSnap, prodSnap] = await Promise.all([
                     getDoc(doc(db, "config", "event")),
                     getDoc(doc(db, "config", "bank")),
                     getDoc(doc(db, "config", "finance")),
+                    callFn('getZaloConfig', { force: true }).catch(() => null),
                     getDocs(collection(db, "inventory")),
-                    getDocs(collection(db, "products")),
-                    getDocs(collection(db, "orders"))
+                    getDocs(collection(db, "products"))
                 ]);
 
                 // 1. Tải Event
-                if(eventSnap.exists()) {
+                if (eventSnap.exists()) {
                     let cfg = eventSnap.data();
-                    document.getElementById('eventTitle').value = cfg.title || '';
-                    document.getElementById('eventDesc').value = cfg.desc || '';
-                    document.getElementById('eventBgColor').value = cfg.bgColor || '#FFEBE6';
-                    document.getElementById('eventIsActive').value = (cfg.isActive !== undefined) ? cfg.isActive.toString() : 'true';
+                    $('eventTitle').value = cfg.title || '';
+                    $('eventDesc').value = cfg.desc || '';
+                    $('eventBgColor').value = cfg.bgColor || '#FFEBE6';
+                    $('eventIsActive').value = (cfg.isActive !== undefined) ? cfg.isActive.toString() : 'true';
                 }
 
                 // 2. Tải Bank & QR
-                if(bankSnap.exists()) {
+                if (bankSnap.exists()) {
                     let b = bankSnap.data();
-                    document.getElementById('bankId').value = b.bankId || 'MB';
-                    document.getElementById('bankAccNo').value = b.accountNo || '';
-                    document.getElementById('bankAccName').value = b.accountName || '';
-                    if(b.customQR) {
-                        document.getElementById('qrPreviewCurrent').src = b.customQR;
+                    $('bankId').value = b.bankId || 'MB';
+                    $('bankAccNo').value = b.accountNo || '';
+                    $('bankAccName').value = b.accountName || '';
+                    if (b.customQR) {
+                        $('qrPreviewCurrent').src = b.customQR;
                         tempQRBase64 = b.customQR;
                     }
                 }
 
                 // 3. Tải Tài Chính
                 let finData = { fixedCosts: 0, ingredientCosts: 0, totalRevenue: 0 };
-                if(finSnap.exists()) finData = finSnap.data();
-                document.getElementById('finRevenue').value = finData.totalRevenue || 0;
-                document.getElementById('finFixed').value = finData.fixedCosts || 0;
-                document.getElementById('finIng').value = finData.ingredientCosts || 0;
+                if (finSnap.exists()) finData = finSnap.data();
+                $('finRevenue').value = finData.totalRevenue || 0;
+                $('finFixed').value = finData.fixedCosts || 0;
+                $('finIng').value = finData.ingredientCosts || 0;
                 window.calculateProfitUI();
 
-                // 4. Cấu hình Zalo
-                const zaloCodeSnap = await getDoc(doc(db, "config", "zalo")).catch(() => null);
-                if (zaloCodeSnap && zaloCodeSnap.exists() && zaloCodeSnap.data().zaloCodeHash) {
-                    globalZaloConfig.zaloCodeHash = zaloCodeSnap.data().zaloCodeHash;
-                } else {
+                // 4. Cấu hình Zalo (sử dụng kết quả đã tải song song ở trên)
+                if (zaloCfg) {
+                    globalZaloConfig = { ...globalZaloConfig, ...zaloCfg };
+                }
+                if (!globalZaloConfig.zaloCodeHash) {
                     globalZaloConfig.zaloCodeHash = await hashCode(ZALO_CODE_DEFAULT);
                     zaloCodeBootstrapped = true;
                     await setDoc(doc(db, "config", "zalo"), { zaloCodeHash: globalZaloConfig.zaloCodeHash }, { merge: true }).catch(() => {});
                 }
-                if (zaloUnlocked) applyZaloConfigToDOM();
-                updateZaloBadgeUI();
-                renderZaloLockedSummary();
-                updateZaloAutoInfoUI();
 
-                // 5. Tải Inventory, Products & Orders
-                globalInventory = invSnap.docs.map(d => d.data());
-                globalProducts = prodSnap.docs.map(d => { let p = d.data(); p.id = d.id; return p; });
-                globalOrders = ordersSnap.docs.map(d => d.data());
+                // 5. Tải Inventory & Products
+                globalInventory = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+                globalProducts = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
 
-                renderInventory();
+                window.renderInventory();
 
                 if (sessionStorage.getItem('meda_zalo_unlocked') === 'true') {
                     window.unlockZaloPanel();
                 } else {
                     renderZaloLockedSummary();
                 }
+                updateZaloBadgeUI();
+                updateZaloAutoInfoUI();
 
+                // 6. Kích hoạt lắng nghe đơn hàng realtime & lịch Zalo (chống tạo nhiều interval)
+                startRealtimeOrdersListener();
                 startZaloAutomation();
 
-            } catch(e) {
+            } catch (e) {
                 console.error(e);
                 alert("Lỗi khi tải dữ liệu từ Đám mây.");
             }
             hideLoader();
+        }
+
+        window.refreshAllCloudData = function() {
+            loadAllData();
+        }
+
+        // ======== CẬP NHẬT CHỈ SỐ KPI DASHBOARD ========
+        function updateDashboardKPIs() {
+            const todayStr = fmtDate(new Date());
+            let todayRev = 0, todayCount = 0, todayCups = 0, pendingCount = 0;
+
+            globalOrders.forEach(o => {
+                if (o.status !== 'Hoàn thành') pendingCount++;
+                const isToday = getOrderDateKeyVN(o) === todayStr || (o.createdAt && String(o.createdAt).includes(todayStr));
+                if (isToday) {
+                    todayCount++;
+                    todayRev += Number(o.total || 0);
+                    if (Array.isArray(o.items)) {
+                        o.items.forEach(it => { todayCups += Number(it.quantity || 0); });
+                    }
+                }
+            });
+
+            if ($('kpiTodayRevenue')) $('kpiTodayRevenue').textContent = todayRev.toLocaleString('vi-VN') + ' đ';
+            if ($('kpiTodayOrdersSub')) $('kpiTodayOrdersSub').textContent = `${todayCount} đơn hôm nay · ${todayCups} ly`;
+            if ($('kpiPendingOrders')) {
+                $('kpiPendingOrders').textContent = `${pendingCount} đơn`;
+                $('kpiPendingOrders').style.color = pendingCount > 0 ? 'var(--amber)' : 'var(--green)';
+            }
+            if ($('kpiTotalOrdersSub')) $('kpiTotalOrdersSub').textContent = `Tổng cộng ${globalOrders.length} đơn trên hệ thống`;
+
+            if ($('navPendingOrdersCount')) {
+                $('navPendingOrdersCount').textContent = pendingCount;
+                $('navPendingOrdersCount').className = 'nav-counter ' + (pendingCount > 0 ? 'warn' : '');
+            }
+            if ($('navProductsCount')) $('navProductsCount').textContent = globalProducts.length;
+            if ($('navInventoryCount')) $('navInventoryCount').textContent = globalInventory.length;
+
+            // Sức khỏe kho & món
+            const lowOrOutIngs = globalInventory.filter(i => Number(i.quantity) <= 50).length;
+            const outProds = globalProducts.filter(p => calcProductMaxCups(p, globalInventory) === 0).length;
+            const healthEl = $('kpiStockHealth');
+            const subEl = $('kpiStockSub');
+            if (healthEl && subEl) {
+                if (outProds > 0 || lowOrOutIngs > 0) {
+                    healthEl.textContent = `${lowOrOutIngs} NL · ${outProds} Món hết`;
+                    healthEl.style.color = outProds > 0 ? 'var(--red)' : 'var(--amber)';
+                    subEl.textContent = `Cần kiểm tra bổ sung nguyên liệu`;
+                } else {
+                    healthEl.textContent = 'Đầy đủ 100%';
+                    healthEl.style.color = 'var(--green)';
+                    subEl.textContent = `${globalInventory.length} nguyên liệu · ${globalProducts.length} món sẵn sàng`;
+                }
+            }
+        }
+
+        // ======== BẢNG QUẢN LÝ ĐƠN HÀNG TRONG ADMIN ========
+        window.renderOrdersAdmin = function() {
+            const tbody = $('adminOrdersTable');
+            if (!tbody) return;
+
+            const keyword = ($('orderSearchInput')?.value || '').trim().toLowerCase();
+            const statusFilter = $('orderStatusFilter')?.value || 'all';
+            const dateFilter = $('orderDateFilter')?.value || 'all';
+            const todayStr = fmtDate(new Date());
+
+            const filtered = globalOrders.filter(o => {
+                const isDone = o.status === 'Hoàn thành';
+                if (statusFilter === 'pending' && isDone) return false;
+                if (statusFilter === 'done' && !isDone) return false;
+                if (dateFilter === 'today') {
+                    const matchToday = getOrderDateKeyVN(o) === todayStr || (o.createdAt && String(o.createdAt).includes(todayStr));
+                    if (!matchToday) return false;
+                }
+                if (keyword) {
+                    const itemNames = Array.isArray(o.items) ? o.items.map(i => i.name).join(' ') : '';
+                    const hay = `${o.orderId || ''} ${o.queueNumber || ''} ${o.customerName || ''} ${itemNames}`.toLowerCase();
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            const shown = filtered.slice(0, 100);
+            if ($('orderFilterSummary')) {
+                $('orderFilterSummary').textContent = `Hiển thị ${shown.length} / ${filtered.length} đơn`;
+            }
+
+            if (shown.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#888; padding: 1.5rem;">Không có đơn hàng nào khớp với bộ lọc hiện tại.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = shown.map(o => {
+                const isDone = o.status === 'Hoàn thành';
+                const statusBadge = isDone
+                    ? '<span class="badge badge-success">✅ Hoàn thành</span>'
+                    : '<span class="badge badge-warning">⏳ Chờ pha chế</span>';
+                const typeBadge = o.orderType === 'Tại chỗ'
+                    ? '<span class="badge badge-info">Tại chỗ</span>'
+                    : '<span class="badge" style="background:#F3E5F5;color:#6A1B9A;">Mang về</span>';
+                const itemsHtml = Array.isArray(o.items)
+                    ? o.items.map(i => `<div>• <strong>${i.name}</strong> <span style="color:var(--accent);font-weight:700;">x${i.quantity}</span></div>`).join('')
+                    : '';
+
+                return `<tr>
+                    <td><strong style="font-size:1.1rem; color:var(--accent); font-family:'Merriweather',serif;">#${o.queueNumber || '-'}</strong></td>
+                    <td><strong>#${o.orderId || o.id}</strong><br><span style="font-size:0.78rem; color:#777;">🕒 ${o.createdAt || getOrderDateKeyVN(o)}</span></td>
+                    <td><strong>👤 ${o.customerName || 'Khách hàng'}</strong><br>${typeBadge}</td>
+                    <td style="font-size:0.84rem;">${itemsHtml}</td>
+                    <td style="text-align:right; font-weight:700; color:var(--primary);">${Number(o.total || 0).toLocaleString('vi-VN')} đ</td>
+                    <td style="text-align:center;">${statusBadge}</td>
+                    <td style="text-align:right;">
+                        <div class="action-group" style="justify-content:flex-end;">
+                            ${!isDone
+                                ? `<button class="btn btn-green btn-small" onclick="window.toggleOrderStatusAdmin('${o.id}', 'Hoàn thành')">✔ Xong</button>`
+                                : `<button class="btn btn-outline btn-small" onclick="window.toggleOrderStatusAdmin('${o.id}', 'Chờ pha chế')">↩ Mở lại</button>`
+                            }
+                            <button class="btn btn-danger btn-small" onclick="window.deleteOrderAdmin('${o.id}')">🗑</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.toggleOrderStatusAdmin = async function(orderDocId, newStatus) {
+            try {
+                await updateDoc(doc(db, "orders", orderDocId), { status: newStatus });
+            } catch (e) {
+                alert("Không cập nhật được trạng thái đơn hàng!");
+            }
+        }
+
+        window.deleteOrderAdmin = async function(orderDocId) {
+            if (!confirm("Bạn có chắc muốn xóa đơn hàng này khỏi lịch sử?")) return;
+            try {
+                await deleteDoc(doc(db, "orders", orderDocId));
+            } catch (e) {
+                alert("Lỗi khi xóa đơn hàng!");
+            }
         }
 
         // ==================== HỆ THỐNG ĐẨY TIN NHẮN VỀ ZALO ====================
@@ -842,6 +1519,7 @@
         }
 
         async function fetchZaloConfigFromServer() {
+            if (document.hidden) return;
             try {
                 const cfg = await callFn('getZaloConfig', {});
                 globalZaloConfig = { ...globalZaloConfig, ...cfg };
@@ -881,7 +1559,7 @@
 
         function buildDailyPreviewText() {
             const todayStr = fmtDate(new Date());
-            const todayOrders = globalOrders.filter(o => o.createdAt && o.createdAt.includes(todayStr));
+            const todayOrders = globalOrders.filter(o => getOrderDateKeyVN(o) === todayStr || (o.createdAt && String(o.createdAt).includes(todayStr)));
             let dailyRev = 0, dailyCups = 0;
             const soldMap = {};
             todayOrders.forEach(o => {
@@ -937,7 +1615,7 @@
             let token = ($('zaloBotToken').value || '').trim();
             if (!token) {
                 const tokSnap = await getDoc(doc(db, 'config', 'zaloToken')).catch(() => null);
-                if (tokSnap && tokSnap.exists()) token = tokSnap.data().botToken || '';
+                if (tokSnap && tokSnap.exists()) token = tokSnap.data().botToken || tokSnap.data().token || '';
             }
             if (!token) {
                 return alert('Vui lòng dán Zalo Bot Token vào ô số 1 và bấm Lưu Cấu Hình trước!');
@@ -994,9 +1672,12 @@
         }
 
         function startZaloAutomation() {
-            fetchZaloConfigFromServer();
+            if (zaloAutoIntervalId) {
+                clearInterval(zaloAutoIntervalId);
+                zaloAutoIntervalId = null;
+            }
             updateZaloAutoInfoUI();
-            setInterval(fetchZaloConfigFromServer, 60 * 1000);
+            zaloAutoIntervalId = setInterval(fetchZaloConfigFromServer, 60 * 1000);
         }
 
         window.runZaloAutoNow = async function() {
@@ -1045,44 +1726,45 @@
         }
 
         window.copyLatestZaloMessage = function() {
-            const text = document.getElementById('zaloMessagePreview').textContent;
+            const text = $('zaloMessagePreview').textContent;
             navigator.clipboard.writeText(text).then(() => {
                 alert("📋 Đã sao chép nội dung báo cáo vào bộ nhớ tạm! Bạn có thể dán (Ctrl+V) ngay vào Zalo.");
             });
         }
 
         window.openZaloDirectChat = function() {
-            const text = document.getElementById('zaloMessagePreview').textContent;
+            const text = $('zaloMessagePreview').textContent;
             navigator.clipboard.writeText(text).catch(() => {});
-            const inp = document.getElementById('zaloPhone');
+            const inp = $('zaloPhone');
             const phone = String((zaloUnlocked && inp ? inp.value : globalZaloConfig.phone) || '').replace(/[^0-9]/g, '');
             const zaloUrl = phone ? `https://zalo.me/${phone}` : `https://chat.zalo.me/`;
             window.open(zaloUrl, '_blank');
         }
 
-        // LƯU EVENT
+        // ======== LƯU EVENT & BANK ========
         window.saveEventConfig = async function() {
             showLoader();
             let config = {
-                title: document.getElementById('eventTitle').value,
-                desc: document.getElementById('eventDesc').value,
-                bgColor: document.getElementById('eventBgColor').value,
-                isActive: document.getElementById('eventIsActive').value === 'true'
+                title: $('eventTitle').value,
+                desc: $('eventDesc').value,
+                bgColor: $('eventBgColor').value,
+                isActive: $('eventIsActive').value === 'true'
             };
             await setDoc(doc(db, "config", "event"), config);
+            try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
             hideLoader(); alert("Đã lưu sự kiện lên Đám mây!");
         }
 
-        // LƯU BANK
         window.saveBankConfig = async function() {
             showLoader();
             const config = {
-                bankId: document.getElementById('bankId').value,
-                accountNo: document.getElementById('bankAccNo').value,
-                accountName: document.getElementById('bankAccName').value.toUpperCase(),
+                bankId: $('bankId').value,
+                accountNo: $('bankAccNo').value,
+                accountName: $('bankAccName').value.toUpperCase(),
                 customQR: tempQRBase64 || null
             };
             await setDoc(doc(db, "config", "bank"), config);
+            try { sessionStorage.setItem('meda_bank_cache', JSON.stringify(config)); } catch (_) {}
             hideLoader(); alert("Đã cập nhật Ngân hàng!");
         }
 
@@ -1099,7 +1781,7 @@
                         canvas.width = w; canvas.height = h;
                         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
                         tempQRBase64 = canvas.toDataURL('image/jpeg', 0.8);
-                        document.getElementById('qrPreviewCurrent').src = tempQRBase64;
+                        $('qrPreviewCurrent').src = tempQRBase64;
                     };
                     img.src = e.target.result;
                 }
@@ -1111,38 +1793,44 @@
         window.deleteCustomQR = async function() {
             if(confirm("Bạn có chắc muốn XÓA ảnh QR này?")) {
                 tempQRBase64 = "";
-                document.getElementById('qrPreviewCurrent').src = "https://via.placeholder.com/150?text=Chua+Co+QR";
+                $('qrPreviewCurrent').src = "https://via.placeholder.com/150?text=Chua+Co+QR";
                 window.saveBankConfig();
             }
         }
 
-        // TÀI CHÍNH
+        // ======== TÀI CHÍNH ========
         window.calculateProfitUI = function() {
-            let rev = parseFloat(document.getElementById('finRevenue').value) || 0;
-            let ing = parseFloat(document.getElementById('finIng').value) || 0;
-            let fix = parseFloat(document.getElementById('finFixed').value) || 0;
+            let rev = parseFloat($('finRevenue').value) || 0;
+            let ing = parseFloat($('finIng').value) || 0;
+            let fix = parseFloat($('finFixed').value) || 0;
             let profit = rev - (ing + fix);
-            let pEl = document.getElementById('finProfit');
+            let pEl = $('finProfit');
             pEl.textContent = profit.toLocaleString('vi-VN') + " VNĐ";
             pEl.style.color = profit >= 0 ? "var(--green)" : "var(--red)";
+
+            const kpiProfit = $('kpiProfitVal');
+            if (kpiProfit) {
+                kpiProfit.textContent = profit.toLocaleString('vi-VN') + " đ";
+                kpiProfit.style.color = profit >= 0 ? "var(--green)" : "var(--red)";
+            }
         }
         window.addManualCost = function(inputId) {
             let amt = parseFloat(prompt("Nhập số tiền phát sinh (VNĐ):", "0"));
             if (amt && amt > 0) {
-                document.getElementById(inputId).value = (parseFloat(document.getElementById(inputId).value) || 0) + amt;
+                $(inputId).value = (parseFloat($(inputId).value) || 0) + amt;
                 window.updateFinance();
             }
         }
         window.updateFinance = async function() {
             showLoader();
             await updateDoc(doc(db, "config", "finance"), {
-                fixedCosts: parseFloat(document.getElementById('finFixed').value) || 0,
-                ingredientCosts: parseFloat(document.getElementById('finIng').value) || 0
+                fixedCosts: parseFloat($('finFixed').value) || 0,
+                ingredientCosts: parseFloat($('finIng').value) || 0
             }).catch(async () => {
                 await setDoc(doc(db, "config", "finance"), {
-                    fixedCosts: parseFloat(document.getElementById('finFixed').value) || 0,
-                    ingredientCosts: parseFloat(document.getElementById('finIng').value) || 0,
-                    totalRevenue: parseFloat(document.getElementById('finRevenue').value) || 0
+                    fixedCosts: parseFloat($('finFixed').value) || 0,
+                    ingredientCosts: parseFloat($('finIng').value) || 0,
+                    totalRevenue: parseFloat($('finRevenue').value) || 0
                 });
             });
             hideLoader(); alert("Đã lưu Chi phí!"); window.calculateProfitUI();
@@ -1151,42 +1839,66 @@
             if(confirm("Làm mới báo cáo tháng mới? Doanh thu và chi phí sẽ quay về 0.")) {
                 showLoader();
                 await setDoc(doc(db, "config", "finance"), { fixedCosts: 0, ingredientCosts: 0, totalRevenue: 0 });
-                document.getElementById('finRevenue').value = 0;
-                document.getElementById('finFixed').value = 0;
-                document.getElementById('finIng').value = 0;
+                $('finRevenue').value = 0;
+                $('finFixed').value = 0;
+                $('finIng').value = 0;
                 window.calculateProfitUI(); hideLoader();
             }
         }
 
-        // KHO NGUYÊN LIỆU
-        function renderInventory() {
-            const tbody = document.getElementById('inventoryTable'); tbody.innerHTML = '';
-            globalInventory.forEach(ing => {
-                let badge = '<span class="badge badge-success">Đầy đủ</span>';
-                if (ing.quantity === 0) badge = '<span class="badge badge-danger">Hết hàng</span>';
-                else if (ing.quantity <= 50) badge = '<span class="badge badge-warning">Sắp hết</span>';
-                tbody.innerHTML += `<tr><td><strong>${ing.name}</strong><br><span style="color:#666;">${ing.quantity} ${ing.unit}</span></td>
-                <td>${badge}</td><td><button class="btn btn-info btn-small" onclick="window.addStock('${ing.id}')">+ Nhập</button>
-                <button class="btn btn-primary btn-small" onclick="window.openIngredientModal('${ing.id}')">Sửa</button>
-                <button class="btn btn-danger btn-small" onclick="window.deleteIngredient('${ing.id}')">Xóa</button></td></tr>`;
+        // ======== KHO NGUYÊN LIỆU ========
+        window.renderInventory = function() {
+            const tbody = $('inventoryTable');
+            const kw = ($('invSearchInput')?.value || '').trim().toLowerCase();
+            const fVal = $('invFilterSelect')?.value || 'all';
+
+            const filtered = globalInventory.filter(ing => {
+                if (kw && !String(ing.name || '').toLowerCase().includes(kw)) return false;
+                if (fVal === 'low' && Number(ing.quantity) > 50) return false;
+                if (fVal === 'ok' && Number(ing.quantity) <= 50) return false;
+                return true;
             });
-            renderProducts();
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#888; padding:1.2rem;">Không tìm thấy nguyên liệu phù hợp.</td></tr>';
+            } else {
+                tbody.innerHTML = filtered.map(ing => {
+                    let badge = '<span class="badge badge-success">Đầy đủ</span>';
+                    if (Number(ing.quantity) <= 0) badge = '<span class="badge badge-danger">Hết hàng</span>';
+                    else if (Number(ing.quantity) <= 50) badge = '<span class="badge badge-warning">Sắp hết</span>';
+                    return `<tr>
+                        <td><strong>${ing.name}</strong><br><span style="color:var(--text-muted); font-size:0.82rem;">Tồn kho: <b>${ing.quantity} ${ing.unit}</b></span></td>
+                        <td>${badge}</td>
+                        <td style="text-align:right;">
+                            <div class="action-group" style="justify-content:flex-end;">
+                                <button class="btn btn-info btn-small" onclick="window.addStock('${ing.id}')">+ Nhập</button>
+                                <button class="btn btn-primary btn-small" onclick="window.openIngredientModal('${ing.id}')">Sửa</button>
+                                <button class="btn btn-danger btn-small" onclick="window.deleteIngredient('${ing.id}')">Xóa</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+            window.renderProducts();
+            updateDashboardKPIs();
         }
 
         window.addStock = async function(id) {
             let idx = globalInventory.findIndex(i => i.id === id);
+            if (idx === -1) return;
             let val = parseFloat(prompt(`Nhập số lượng CỘNG THÊM (hoặc số ÂM để trừ) cho ${globalInventory[idx].name}:`, "0"));
             if (val) {
                 showLoader();
-                globalInventory[idx].quantity = Math.max(0, globalInventory[idx].quantity + val);
+                globalInventory[idx].quantity = Math.max(0, Number(globalInventory[idx].quantity || 0) + val);
                 await updateDoc(doc(db, "inventory", id), { quantity: globalInventory[idx].quantity });
-                hideLoader(); renderInventory();
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+                hideLoader(); window.renderInventory();
 
                 if (val > 0) {
                     let cost = parseFloat(prompt(`Nhập số tiền đã chi để nhập lô ${globalInventory[idx].name} (VNĐ):`, "0"));
                     if (cost && cost > 0) {
-                        let curIngCost = parseFloat(document.getElementById('finIng').value) || 0;
-                        document.getElementById('finIng').value = curIngCost + cost;
+                        let curIngCost = parseFloat($('finIng').value) || 0;
+                        $('finIng').value = curIngCost + cost;
                         window.updateFinance();
                     }
                 }
@@ -1194,27 +1906,27 @@
         }
 
         window.openIngredientModal = function(id = null) {
-            document.getElementById('modalIngredient').style.display = 'flex';
+            $('modalIngredient').style.display = 'flex';
             if (id) {
-                document.getElementById('ingCostGroup').style.display = 'none';
+                $('ingCostGroup').style.display = 'none';
                 let inv = globalInventory.find(i => i.id === id);
-                document.getElementById('ingModalTitle').textContent = "Sửa Nguyên Liệu";
-                document.getElementById('ingEditId').value = id;
-                document.getElementById('ingName').value = inv.name;
-                document.getElementById('ingQuantity').value = inv.quantity;
-                document.getElementById('ingUnit').value = inv.unit;
+                $('ingModalTitle').textContent = "Sửa Nguyên Liệu";
+                $('ingEditId').value = id;
+                $('ingName').value = inv.name;
+                $('ingQuantity').value = inv.quantity;
+                $('ingUnit').value = inv.unit;
             } else {
-                document.getElementById('ingCostGroup').style.display = 'block';
-                document.getElementById('ingModalTitle').textContent = "Thêm Mới";
-                document.getElementById('ingEditId').value = ""; document.getElementById('ingName').value = ""; document.getElementById('ingQuantity').value = 0; document.getElementById('ingUnit').value = "g"; document.getElementById('ingCost').value = "";
+                $('ingCostGroup').style.display = 'block';
+                $('ingModalTitle').textContent = "Thêm Nguyên Liệu Mới";
+                $('ingEditId').value = ""; $('ingName').value = ""; $('ingQuantity').value = 0; $('ingUnit').value = "g"; $('ingCost').value = "";
             }
         }
 
         window.saveIngredient = async function() {
-            let id = document.getElementById('ingEditId').value;
-            let name = document.getElementById('ingName').value;
-            let qty = parseFloat(document.getElementById('ingQuantity').value) || 0;
-            let unit = document.getElementById('ingUnit').value;
+            let id = $('ingEditId').value;
+            let name = $('ingName').value;
+            let qty = parseFloat($('ingQuantity').value) || 0;
+            let unit = $('ingUnit').value;
             if(!name) return alert("Vui lòng nhập tên!");
             showLoader();
 
@@ -1228,13 +1940,14 @@
                 await setDoc(doc(db, "inventory", newId), newItem);
                 globalInventory.push(newItem);
 
-                let initialCost = parseFloat(document.getElementById('ingCost').value) || 0;
+                let initialCost = parseFloat($('ingCost').value) || 0;
                 if(initialCost > 0) {
-                    document.getElementById('finIng').value = (parseFloat(document.getElementById('finIng').value) || 0) + initialCost;
+                    $('finIng').value = (parseFloat($('finIng').value) || 0) + initialCost;
                     window.updateFinance();
                 }
             }
-            hideLoader(); window.closeModals(); renderInventory();
+            try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+            hideLoader(); window.closeModals(); window.renderInventory();
         }
 
         window.deleteIngredient = async function(id) {
@@ -1242,33 +1955,70 @@
                 showLoader();
                 await deleteDoc(doc(db, "inventory", id));
                 globalInventory = globalInventory.filter(i => i.id !== id);
-                hideLoader(); renderInventory();
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+                hideLoader(); window.renderInventory();
             }
         }
 
-        // SẢN PHẨM (MENU)
-        function renderProducts() {
-            const tbody = document.getElementById('productStockTable'); tbody.innerHTML = '';
-            globalProducts.forEach(p => {
-                let maxCups = calcProductMaxCups(p, globalInventory);
+        // ======== SẢN PHẨM (MENU) ========
+        window.renderProducts = function() {
+            const tbody = $('productStockTable');
+            const kw = ($('prodSearchInput')?.value || '').trim().toLowerCase();
+            const fVal = $('prodFilterSelect')?.value || 'all';
 
+            const filtered = globalProducts.filter(p => {
+                if (kw && !String(p.name || '').toLowerCase().includes(kw)) return false;
+                const cups = calcProductMaxCups(p, globalInventory);
+                if (fVal === 'out' && cups >= 10) return false;
+                if (fVal === 'ready' && cups === 0) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#888; padding:1.2rem;">Không tìm thấy món phù hợp.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                let maxCups = calcProductMaxCups(p, globalInventory);
                 let badge = '<span class="badge badge-success">Sẵn Sàng</span>';
                 if (maxCups === 0) badge = '<span class="badge badge-danger">Hết Nguyên Liệu</span>';
                 else if (maxCups < 10) badge = '<span class="badge badge-warning">Sắp Hết</span>';
 
-                tbody.innerHTML += `<tr><td><img src="${p.image||''}" style="width:50px;height:50px;object-fit:cover;border-radius:4px;float:left;margin-right:10px;">
-                <strong>${p.name}</strong><br><span style="color:var(--accent); font-weight:bold;">${p.price.toLocaleString('vi-VN')} đ</span></td>
-                <td>${maxCups} ly <br> ${badge}</td>
-                <td><button class="btn btn-primary btn-small" onclick="window.openProductModal('${p.id}')">Sửa</button>
-                <button class="btn btn-danger btn-small" onclick="window.deleteProduct('${p.id}')">Xóa</button></td></tr>`;
-            });
+                const recipeChips = (Array.isArray(p.recipe) && p.recipe.length)
+                    ? p.recipe.map(ri => {
+                        const ing = globalInventory.find(i => i.id === ri.ingId);
+                        return `<span class="recipe-chip">${ing ? ing.name : ri.ingId}: ${ri.amount}${ing ? ing.unit : ''}</span>`;
+                    }).join('')
+                    : '<span style="font-size:0.75rem; color:#999;">Chưa gắn định lượng</span>';
+
+                return `<tr>
+                    <td>
+                        <div style="display:flex; gap:10px; align-items:flex-start;">
+                            <img src="${p.image||''}" class="prod-thumb" onerror="this.src='https://via.placeholder.com/50?text=Me+Da'">
+                            <div>
+                                <strong>${p.name}</strong><br>
+                                <span style="color:var(--accent); font-weight:700;">${Number(p.price || 0).toLocaleString('vi-VN')} đ</span>
+                                <div style="margin-top:4px;">${recipeChips}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><strong>${maxCups} ly</strong><br>${badge}</td>
+                    <td style="text-align:right;">
+                        <div class="action-group" style="justify-content:flex-end;">
+                            <button class="btn btn-primary btn-small" onclick="window.openProductModal('${p.id}')">Sửa</button>
+                            <button class="btn btn-danger btn-small" onclick="window.deleteProduct('${p.id}')">Xóa</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
         }
 
         window.previewImageProduct = function(event) {
             const file = event.target.files[0];
-            const btnSave = document.getElementById('btnSaveProduct');
+            const btnSave = $('btnSaveProduct');
             if (file) {
-                btnSave.disabled = true; document.getElementById('imgLoading').style.display = 'block';
+                btnSave.disabled = true; $('imgLoading').style.display = 'block';
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const img = new Image();
@@ -1279,10 +2029,10 @@
                         canvas.width = w; canvas.height = h;
                         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
                         let b64 = canvas.toDataURL('image/jpeg', 0.7);
-                        document.getElementById('imgPreview').src = b64;
-                        document.getElementById('imgPreview').style.display = 'block';
-                        document.getElementById('pImgBase64').value = b64;
-                        btnSave.disabled = false; document.getElementById('imgLoading').style.display = 'none';
+                        $('imgPreview').src = b64;
+                        $('imgPreview').style.display = 'block';
+                        $('pImgBase64').value = b64;
+                        btnSave.disabled = false; $('imgLoading').style.display = 'none';
                     };
                     img.src = e.target.result;
                 }
@@ -1291,51 +2041,53 @@
         }
 
         window.openProductModal = function(id = null) {
-            document.getElementById('modalProduct').style.display = 'flex';
-            const recipeDiv = document.getElementById('recipeInputs'); recipeDiv.innerHTML = '';
+            $('modalProduct').style.display = 'flex';
+            const recipeDiv = $('recipeInputs');
 
             if (id) {
                 let p = globalProducts.find(x => x.id === id);
-                document.getElementById('prodModalTitle').textContent = "Sửa Sản Phẩm";
-                document.getElementById('prodEditId').value = id;
-                document.getElementById('pName').value = p.name;
-                document.getElementById('pDesc').value = p.description || '';
-                document.getElementById('pPrice').value = p.price;
+                $('prodModalTitle').textContent = "Sửa Sản Phẩm";
+                $('prodEditId').value = id;
+                $('pName').value = p.name;
+                $('pDesc').value = p.description || '';
+                $('pPrice').value = p.price;
                 if(p.image) {
-                    document.getElementById('imgPreview').src = p.image;
-                    document.getElementById('imgPreview').style.display = 'block';
-                    document.getElementById('pImgBase64').value = p.image;
+                    $('imgPreview').src = p.image;
+                    $('imgPreview').style.display = 'block';
+                    $('pImgBase64').value = p.image;
                 }
-                globalInventory.forEach(ing => {
+                recipeDiv.innerHTML = globalInventory.map(ing => {
                     let rItem = p.recipe ? p.recipe.find(r => r.ingId === ing.id) : null;
-                    recipeDiv.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:6px;">
+                    return `<div style="display:flex;gap:8px;margin-bottom:6px;align-items:center;">
                         <input type="checkbox" id="chk_${ing.id}" value="${ing.id}" ${rItem?'checked':''}>
                         <label for="chk_${ing.id}" style="width:140px;font-size:0.85rem;">${ing.name}</label>
-                        <input type="number" id="amt_${ing.id}" placeholder="${ing.unit}" value="${rItem?rItem.amount:''}" style="width:80px;padding:4px;"></div>`;
-                });
+                        <input type="number" id="amt_${ing.id}" placeholder="${ing.unit}" value="${rItem?rItem.amount:''}" style="width:90px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;">
+                    </div>`;
+                }).join('');
             } else {
-                document.getElementById('prodModalTitle').textContent = "Thêm Sản Phẩm Mới";
-                document.getElementById('prodEditId').value = ""; document.getElementById('pName').value = ""; document.getElementById('pDesc').value = ""; document.getElementById('pPrice').value = ""; document.getElementById('pFile').value = ""; document.getElementById('pImgBase64').value = ""; document.getElementById('imgPreview').style.display = 'none';
-                globalInventory.forEach(ing => {
-                    recipeDiv.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:6px;">
+                $('prodModalTitle').textContent = "Thêm Sản Phẩm Mới";
+                $('prodEditId').value = ""; $('pName').value = ""; $('pDesc').value = ""; $('pPrice').value = ""; $('pFile').value = ""; $('pImgBase64').value = ""; $('imgPreview').style.display = 'none';
+                recipeDiv.innerHTML = globalInventory.map(ing => {
+                    return `<div style="display:flex;gap:8px;margin-bottom:6px;align-items:center;">
                         <input type="checkbox" id="chk_${ing.id}">
-                        <label style="width:140px;font-size:0.85rem;">${ing.name}</label>
-                        <input type="number" id="amt_${ing.id}" placeholder="${ing.unit}" style="width:80px;padding:4px;"></div>`;
-                });
+                        <label for="chk_${ing.id}" style="width:140px;font-size:0.85rem;">${ing.name}</label>
+                        <input type="number" id="amt_${ing.id}" placeholder="${ing.unit}" style="width:90px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;">
+                    </div>`;
+                }).join('');
             }
         }
 
         window.saveProduct = async function() {
-            let id = document.getElementById('prodEditId').value;
-            let name = document.getElementById('pName').value;
-            let desc = document.getElementById('pDesc').value;
-            let price = parseFloat(document.getElementById('pPrice').value);
-            let imgData = document.getElementById('pImgBase64').value;
+            let id = $('prodEditId').value;
+            let name = $('pName').value;
+            let desc = $('pDesc').value;
+            let price = parseFloat($('pPrice').value);
+            let imgData = $('pImgBase64').value;
             if (!name || !price) return alert("Nhập tên và giá món!");
 
             let recipe = [];
             globalInventory.forEach(ing => {
-                let chk = document.getElementById(`chk_${ing.id}`); let amt = document.getElementById(`amt_${ing.id}`);
+                let chk = $(`chk_${ing.id}`); let amt = $(`amt_${ing.id}`);
                 if (chk && chk.checked && parseFloat(amt.value) > 0) recipe.push({ ingId: ing.id, amount: parseFloat(amt.value) });
             });
 
@@ -1350,7 +2102,8 @@
                 await setDoc(doc(db, "products", newId), pData);
                 globalProducts.push({ ...pData, id: newId });
             }
-            hideLoader(); window.closeModals(); renderProducts();
+            try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+            hideLoader(); window.closeModals(); window.renderProducts(); updateDashboardKPIs();
         }
 
         window.deleteProduct = async function(id) {
@@ -1358,7 +2111,8 @@
                 showLoader();
                 await deleteDoc(doc(db, "products", id));
                 globalProducts = globalProducts.filter(p => p.id !== id);
-                hideLoader(); renderProducts();
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+                hideLoader(); window.renderProducts(); updateDashboardKPIs();
             }
         }
     </script>

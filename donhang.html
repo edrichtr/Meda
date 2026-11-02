@@ -93,13 +93,14 @@
         <h1>👨‍🍳 Quầy Pha Chế <span style="font-size: 0.8rem; background: var(--green); padding: 2px 6px; border-radius: 8px;">LIVE</span></h1>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
             <button class="btn-header" style="background: var(--red); border-color: var(--red);" onclick="window.staffPushZaloAlert()">⚠️ Báo Hết NL / Chốt Ca Về Zalo</button>
+            <a href="admin.html" class="btn-header">⚙️ Quản Trị</a>
             <a href="index.html" class="btn-header" style="background: var(--zalo); border-color: var(--zalo);">🛒 Trang Đặt Hàng</a>
             <button class="btn-header" onclick="window.logoutStaff()">Đăng Xuất</button>
         </div>
     </header>
 
     <div class="main-content">
-        <h2 style="margin-bottom: 1rem; color: var(--primary); font-family: 'Merriweather', serif;">Đơn Hàng Chờ Xử Lý</h2>
+        <h2 style="margin-bottom: 1rem; color: var(--primary); font-family: 'Merriweather', serif;">Đơn Hàng Chờ Xử Lý (<span id="pendingCountBadge">0</span>)</h2>
         <div id="pendingOrdersContainer" class="orders-grid"></div>
 
         <h2 style="margin-top: 3rem; margin-bottom: 1rem; color: #7A6B62; font-family: 'Merriweather', serif;">Đơn Hàng Đã Pha Xong (50 đơn gần nhất)</h2>
@@ -108,21 +109,28 @@
 
     <!-- TÍCH HỢP FIREBASE REALTIME & NÚT BÁO ZALO NHANH TỪ BẾP -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
-        import { readyAdmin as medaReadyAdmin, loginAdmin as medaLogin, logoutAdmin as medaLogout, callFn } from "./assets/meda.js";
-        import { getFirestore, collection, query, orderBy, onSnapshot, getDocs, doc, getDoc, updateDoc, limit } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+        import {
+            db,
+            readyAdmin as medaReadyAdmin,
+            loginAdmin as medaLogin,
+            logoutAdmin as medaLogout,
+            callFn,
+            getOrderTimeMs,
+            getOrderDateKeyVN,
+            fmtDateVN
+        } from "./assets/meda.js";
+        import { collection, query, onSnapshot, getDocs, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAtZN8CGdH0M-OTs9Z2gGCsiA2AWJ0WRXg",
-            authDomain: "meda-e0955.firebaseapp.com",
-            projectId: "meda-e0955",
-            storageBucket: "meda-e0955.firebasestorage.app",
-            messagingSenderId: "446317572827",
-            appId: "1:446317572827:web:bdad243a1e5ba1ceba12fe",
-            measurementId: "G-8FVX96XD07"
-        };
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        let ordersUnsubscribe = null;
+        let cachedOrdersList = [];
+
+        // Giải phóng listener khi rời trang để tránh rò rỉ bộ nhớ
+        window.addEventListener('beforeunload', () => {
+            if (ordersUnsubscribe) {
+                ordersUnsubscribe();
+                ordersUnsubscribe = null;
+            }
+        });
 
         // Đăng nhập nhân viên
         (async function bootStaff() {
@@ -147,7 +155,13 @@
             }
         }
 
-        window.logoutStaff = function() { medaLogout(); }
+        window.logoutStaff = function() {
+            if (ordersUnsubscribe) {
+                ordersUnsubscribe();
+                ordersUnsubscribe = null;
+            }
+            medaLogout();
+        }
         window.openForgotModal = function() { document.getElementById('modalForgot').style.display = 'flex'; }
         window.closeModals = function() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
 
@@ -163,52 +177,78 @@
             const raw = 'meda_admin::' + newPass;
             const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
             const passHash = 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-            const { setDoc } = await import("https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js");
             await setDoc(doc(db, 'config', 'admin'), { passHash, updatedAt: Date.now() }, { merge: true });
             window.closeModals();
             alert('✅ Đã đổi mật khẩu thành công! Hãy đăng nhập lại.');
         }
 
+        function renderOrderCard(order) {
+            const dbId = order.id;
+            const isDone = order.status === 'Hoàn thành';
+            const typeClass = order.orderType === 'Tại chỗ' ? 'type-dinein' : 'type-takeaway';
+
+            let itemsHtml = '';
+            if (order.items && Array.isArray(order.items)) {
+                itemsHtml = order.items.map(item =>
+                    `<div class="order-item"><span>${item.name}</span> <span style="color:var(--accent);">x${item.quantity}</span></div>`
+                ).join('');
+            }
+
+            return `
+                <div class="order-card ${isDone ? 'done' : ''}">
+                    <div class="order-header">
+                        <div><span class="customer-name">👤 ${order.customerName || 'Khách hàng'}</span><br><span class="order-type ${typeClass}">${order.orderType || 'Mang về'}</span></div>
+                        <div class="queue-number">#${order.queueNumber || ''}</div>
+                    </div>
+                    <div class="order-items">${itemsHtml}</div>
+                    <div class="order-footer">
+                        <span class="time-text">🕒 Đặt lúc: ${order.createdAt || 'Vừa xong'}</span>
+                        ${!isDone ? `<button class="btn-done" onclick="window.markAsDone('${dbId}')">✔ Đã Pha Chế Xong</button>` : `<strong style="color: var(--green);">Đã Gọi Khách</strong>`}
+                    </div>
+                </div>
+            `;
+        }
+
         function startListeningOrders() {
-            const q = query(collection(db, "orders"), orderBy("timestamp", "desc"), limit(50));
-            onSnapshot(q, (snapshot) => {
+            if (ordersUnsubscribe) {
+                ordersUnsubscribe();
+                ordersUnsubscribe = null;
+            }
+
+            const q = query(collection(db, "orders"));
+            ordersUnsubscribe = onSnapshot(q, (snapshot) => {
                 const pendingContainer = document.getElementById('pendingOrdersContainer');
                 const completedContainer = document.getElementById('completedOrdersContainer');
-                pendingContainer.innerHTML = ''; completedContainer.innerHTML = '';
-
-                let hasPending = false; let hasCompleted = false;
+                const ordersList = [];
 
                 snapshot.forEach(docSnap => {
-                    const order = docSnap.data();
-                    const dbId = docSnap.id;
-                    const isDone = order.status === 'Hoàn thành';
-                    const typeClass = order.orderType === 'Tại chỗ' ? 'type-dinein' : 'type-takeaway';
-                    
-                    let itemsHtml = '';
-                    order.items.forEach(item => {
-                        itemsHtml += `<div class="order-item"><span>${item.name}</span> <span style="color:var(--accent);">x${item.quantity}</span></div>`;
-                    });
-
-                    const cardHtml = `
-                        <div class="order-card ${isDone ? 'done' : ''}">
-                            <div class="order-header">
-                                <div><span class="customer-name">👤 ${order.customerName}</span><br><span class="order-type ${typeClass}">${order.orderType}</span></div>
-                                <div class="queue-number">#${order.queueNumber}</div>
-                            </div>
-                            <div class="order-items">${itemsHtml}</div>
-                            <div class="order-footer">
-                                <span class="time-text">🕒 Đặt lúc: ${order.createdAt}</span>
-                                ${!isDone ? `<button class="btn-done" onclick="window.markAsDone('${dbId}')">✔ Đã Pha Chế Xong</button>` : `<strong style="color: var(--green);">Đã Gọi Khách</strong>`}
-                            </div>
-                        </div>
-                    `;
-
-                    if (!isDone) { pendingContainer.innerHTML += cardHtml; hasPending = true; } 
-                    else { completedContainer.innerHTML += cardHtml; hasCompleted = true; }
+                    ordersList.push({ id: docSnap.id, ...docSnap.data() });
                 });
 
-                if (!hasPending) pendingContainer.innerHTML = '<p style="color:#888; font-style:italic;">Tuyệt vời! Hiện không có đơn hàng nào đang chờ.</p>';
-                if (!hasCompleted) completedContainer.innerHTML = '<p style="color:#888; font-style:italic;">Chưa có đơn nào hoàn thành.</p>';
+                // Chuẩn hóa sắp xếp mới nhất lên đầu bằng getOrderTimeMs (hỗ trợ cả Timestamp, Number ms, createdAt VN và id ord_<ms>)
+                ordersList.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
+                cachedOrdersList = ordersList;
+
+                const pendingOrders = [];
+                const completedOrders = [];
+                for (const order of ordersList) {
+                    if (order.status === 'Hoàn thành') {
+                        if (completedOrders.length < 50) completedOrders.push(order);
+                    } else {
+                        pendingOrders.push(order);
+                    }
+                }
+
+                const badgeEl = document.getElementById('pendingCountBadge');
+                if (badgeEl) badgeEl.textContent = pendingOrders.length;
+
+                pendingContainer.innerHTML = pendingOrders.length
+                    ? pendingOrders.map(renderOrderCard).join('')
+                    : '<p style="color:#888; font-style:italic;">Tuyệt vời! Hiện không có đơn hàng nào đang chờ.</p>';
+
+                completedContainer.innerHTML = completedOrders.length
+                    ? completedOrders.map(renderOrderCard).join('')
+                    : '<p style="color:#888; font-style:italic;">Chưa có đơn nào hoàn thành.</p>';
             });
         }
 
@@ -221,16 +261,18 @@
         // Nút cho nhân viên bếp đẩy nhanh báo cáo Hết nguyên liệu / Hết món / Doanh thu ca về Zalo chủ quán
         window.staffPushZaloAlert = async function() {
             try {
-                const [zaloSnap, invSnap, prodSnap, ordersSnap] = await Promise.all([
+                // Tái sử dụng danh sách đơn đã đồng bộ realtime thay vì tải lại toàn bộ collection orders
+                const [zaloSnap, invSnap, prodSnap] = await Promise.all([
                     getDoc(doc(db, "config", "zalo")),
                     getDocs(collection(db, "inventory")),
-                    getDocs(collection(db, "products")),
-                    getDocs(collection(db, "orders"))
+                    getDocs(collection(db, "products"))
                 ]);
 
-                const inventory = invSnap.docs.map(d => d.data());
+                const inventory = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
                 const products = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-                const allOrders = ordersSnap.docs.map(d => d.data());
+                const allOrders = cachedOrdersList.length
+                    ? cachedOrdersList
+                    : (await getDocs(collection(db, "orders"))).docs.map(d => ({ id: d.id, ...d.data() }));
 
                 const outIngs = inventory.filter(i => i.quantity <= 0).map(i => `- ❌ ${i.name}: HẾT SẠCH (0 ${i.unit})`);
                 const lowIngs = inventory.filter(i => i.quantity > 0 && i.quantity <= 50).map(i => `- ⚠️ ${i.name}: Sắp hết (${i.quantity} ${i.unit})`);
@@ -250,8 +292,8 @@
                 });
 
                 const now = new Date();
-                const todayStr = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()}`;
-                const todayOrders = allOrders.filter(o => o.createdAt && o.createdAt.includes(todayStr));
+                const todayStr = fmtDateVN(now);
+                const todayOrders = allOrders.filter(o => getOrderDateKeyVN(o) === todayStr || (o.createdAt && String(o.createdAt).includes(todayStr)));
 
                 let dailyRev = 0; let dailyCups = 0;
                 const soldMap = {};

@@ -14,8 +14,11 @@
         .qr-container { background: white; padding: 1rem; border-radius: 12px; display: inline-block; border: 1px solid var(--border); margin-bottom: 1.5rem; }
         .qr-image { width: 260px; height: 260px; object-fit: contain; }
         .payment-info { background-color: #FAF5ED; border-radius: 8px; padding: 1rem; text-align: left; margin-bottom: 1.5rem; font-size: 0.95rem; }
-        .info-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; gap: 10px; }
+        .order-items-box { background: #FFFDF9; border: 1px dashed var(--border); border-radius: 6px; padding: 0.65rem 0.8rem; margin: 0.6rem 0; font-size: 0.88rem; }
+        .order-item-line { display: flex; justify-content: space-between; padding: 3px 0; color: var(--primary); }
         .btn-confirm { width: 100%; padding: 14px; background-color: var(--green); color: white; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: 0.3s; }
+        .btn-confirm:hover:not(:disabled) { opacity: 0.92; }
         .btn-confirm:disabled { background-color: #888; cursor: not-allowed; }
         .btn-cancel { background: none; border: none; color: #7A6B62; cursor: pointer; text-decoration: underline; font-size: 0.9rem; }
     </style>
@@ -30,6 +33,7 @@
         <div class="payment-info">
             <div class="info-row"><span>Khách hàng:</span> <strong id="custNameDisplay" style="color: var(--primary);"></strong></div>
             <div class="info-row"><span>Hình thức:</span> <strong id="orderTypeDisplay"></strong></div>
+            <div id="checkoutItemsList" class="order-items-box" style="display:none;"></div>
             <hr style="border: 0; border-top: 1px dashed var(--border); margin: 8px 0;">
             <div class="info-row"><span>Ngân hàng:</span> <strong id="bankName">Loading...</strong></div>
             <div class="info-row"><span>Số tài khoản:</span> <strong id="bankAcc">Loading...</strong></div>
@@ -41,23 +45,10 @@
         <button class="btn-cancel" onclick="window.cancelOrder()">Chỉnh sửa đơn hàng</button>
     </div>
 
-    <!-- TÍCH HỢP FIREBASE & GỬI ĐƠN QUA CLOUD FUNCTION -->
+    <!-- TÍCH HỢP FIREBASE & ĐỒNG BỘ ĐƠN HÀNG TỨC THÌ -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
-        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
-        import { ready as readyAnon, callFn } from "./assets/meda.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAtZN8CGdH0M-OTs9Z2gGCsiA2AWJ0WRXg",
-            authDomain: "meda-e0955.firebaseapp.com",
-            projectId: "meda-e0955",
-            storageBucket: "meda-e0955.firebasestorage.app",
-            messagingSenderId: "446317572827",
-            appId: "1:446317572827:web:bdad243a1e5ba1ceba12fe",
-            measurementId: "G-8FVX96XD07"
-        };
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+        import { db, ready as readyAnon, callFn } from "./assets/meda.js";
 
         const pendingOrder = JSON.parse(localStorage.getItem('meda_pending_order'));
         if (!pendingOrder) {
@@ -65,29 +56,24 @@
             window.location.href = "index.html";
         }
 
-        async function loadConfig() {
+        function applyBankToUI(bankConfig) {
             if (!pendingOrder) return;
-            let bankConfig = { bankId: 'MB', accountNo: '0987654321', accountName: 'QUAN CA PHE ME DA' };
-            let customQR = null;
-
-            // Đăng nhập ẩn danh trước khi đọc cấu hình (Security Rules yêu cầu)
-            try { await readyAnon(); } catch (e) { console.warn('Chưa đăng nhập ẩn danh được:', e); }
-
-            try {
-                const bankSnap = await getDoc(doc(db, "config", "bank"));
-                if (bankSnap.exists()) {
-                    bankConfig = bankSnap.data();
-                    customQR = bankConfig.customQR || null;
-                }
-            } catch(e) { console.log(e); }
-
+            const customQR = bankConfig.customQR || null;
             document.getElementById('orderIdText').textContent = `Mã đơn hàng: #${pendingOrder.orderId}`;
             document.getElementById('custNameDisplay').textContent = pendingOrder.customerName || 'Khách hàng';
             document.getElementById('orderTypeDisplay').textContent = pendingOrder.orderType || 'Tại chỗ';
-            document.getElementById('payAmount').textContent = pendingOrder.total.toLocaleString('vi-VN') + ' VNĐ';
-            document.getElementById('bankName').textContent = bankConfig.bankId;
-            document.getElementById('bankAcc').textContent = bankConfig.accountNo;
-            document.getElementById('bankHolder').textContent = bankConfig.accountName;
+            document.getElementById('payAmount').textContent = Number(pendingOrder.total || 0).toLocaleString('vi-VN') + ' VNĐ';
+            document.getElementById('bankName').textContent = bankConfig.bankId || 'MB';
+            document.getElementById('bankAcc').textContent = bankConfig.accountNo || '';
+            document.getElementById('bankHolder').textContent = bankConfig.accountName || '';
+
+            const itemsBox = document.getElementById('checkoutItemsList');
+            if (itemsBox && Array.isArray(pendingOrder.items) && pendingOrder.items.length > 0) {
+                itemsBox.style.display = 'block';
+                itemsBox.innerHTML = pendingOrder.items.map(it =>
+                    `<div class="order-item-line"><span>${it.name} <strong>x${it.quantity}</strong></span><span>${((Number(it.price) || 0) * (Number(it.quantity) || 1)).toLocaleString('vi-VN')} đ</span></div>`
+                ).join('');
+            }
 
             if (customQR) {
                 document.getElementById('qrImage').src = customQR;
@@ -95,6 +81,32 @@
                 const qrUrl = `https://img.vietqr.io/image/${bankConfig.bankId}-${bankConfig.accountNo}-compact2.png?amount=${pendingOrder.total}&addInfo=${pendingOrder.orderId}&accountName=${encodeURIComponent(bankConfig.accountName)}`;
                 document.getElementById('qrImage').src = qrUrl;
             }
+        }
+
+        async function loadConfig() {
+            if (!pendingOrder) return;
+            let bankConfig = { bankId: 'MB', accountNo: '0987654321', accountName: 'QUAN CA PHE ME DA' };
+
+            // Hiển thị ngay từ bộ nhớ đệm nếu có để không phải chờ mạng
+            try {
+                const cachedBank = sessionStorage.getItem('meda_bank_cache');
+                if (cachedBank) {
+                    bankConfig = { ...bankConfig, ...JSON.parse(cachedBank) };
+                }
+            } catch (_) {}
+            applyBankToUI(bankConfig);
+
+            // Đăng nhập ẩn danh và đồng bộ cấu hình mới nhất từ Firestore
+            try { await readyAnon(); } catch (e) { console.warn('Chưa đăng nhập ẩn danh được:', e); }
+
+            try {
+                const bankSnap = await getDoc(doc(db, "config", "bank"));
+                if (bankSnap.exists()) {
+                    bankConfig = bankSnap.data();
+                    try { sessionStorage.setItem('meda_bank_cache', JSON.stringify(bankConfig)); } catch (_) {}
+                    applyBankToUI(bankConfig);
+                }
+            } catch (e) { console.log(e); }
         }
         loadConfig();
 
@@ -111,12 +123,20 @@
                     orderId: pendingOrder.orderId,
                     customerName: pendingOrder.customerName,
                     orderType: pendingOrder.orderType,
-                    items: pendingOrder.items.map(function(i) {
-                        return { id: i.id, name: i.name, quantity: i.quantity };
+                    items: (pendingOrder.items || []).map(function(i) {
+                        return {
+                            id: i.id,
+                            name: i.name,
+                            price: i.price,
+                            quantity: i.quantity,
+                            recipe: i.recipe || []
+                        };
                     })
                 });
 
                 localStorage.removeItem('meda_pending_order');
+                // Xoá cache menu để trang chủ cập nhật lại số lượng ly khả dụng mới nhất
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
 
                 const shown = (res.total != null) ? res.total : pendingOrder.total;
                 const diff = shown - pendingOrder.total;

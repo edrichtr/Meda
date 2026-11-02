@@ -1034,39 +1034,45 @@
         });
     </script>
 
-    <!-- TÍCH HỢP FIREBASE (TẢI SONG SONG - GIỮ NGUYÊN) -->
+    <!-- TÍCH HỢP FIREBASE (TẢI SONG SONG - ĐÃ TỐI ƯU CACHE & DOM) -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
-        import { ready as readyAnon } from "./assets/meda.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAtZN8CGdH0M-OTs9Z2gGCsiA2AWJ0WRXg",
-            authDomain: "meda-e0955.firebaseapp.com",
-            projectId: "meda-e0955",
-            storageBucket: "meda-e0955.firebasestorage.app",
-            messagingSenderId: "446317572827",
-            appId: "1:446317572827:web:bdad243a1e5ba1ceba12fe",
-            measurementId: "G-8FVX96XD07"
-        };
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+        import { db, ready as readyAnon, fmtDateTimeVN, fmtDateVN } from "./assets/meda.js";
 
         let cart = [];
         let globalProducts = [];
         let globalInventory = [];
+        let menuRenderedOnce = false;
 
-        const defaultInventory = [
-            { id: 'ing1', name: 'Hạt Cà Phê Mê Đá', quantity: 2000, unit: 'g' },
-            { id: 'ing2', name: 'Sữa Đặc Ong Thọ', quantity: 1500, unit: 'ml' }
-        ];
-
-        const defaultProducts = [
-            { id: 'p1', name: 'Cà Phê Đen Đá', price: 25000, description: 'Đậm đà, chuẩn vị phin Việt Nam truyền thống.', image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=500&q=80', recipe: [{ ingId: 'ing1', amount: 25 }] },
-            { id: 'p2', name: 'Cà Phê Sữa Đá', price: 29000, description: 'Sự kết hợp hoàn hảo giữa vị đắng và ngọt béo.', image: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=500&q=80', recipe: [{ ingId: 'ing1', amount: 25 }, { ingId: 'ing2', amount: 30 }] }
-        ];
+        function applyEventBanner(config) {
+            const bannerEl = document.getElementById('dynamicEventBanner');
+            if (!bannerEl) return;
+            if (config && config.isActive) {
+                document.getElementById('evTitleRender').textContent = config.title || 'Sự Kiện';
+                document.getElementById('evDescRender').textContent = config.desc || '';
+                bannerEl.style.backgroundColor = config.bgColor === '#FFEBE6' ? 'var(--accent)' : config.bgColor;
+                bannerEl.style.display = 'flex';
+            } else {
+                bannerEl.style.display = 'none';
+            }
+        }
 
         async function loadDataFromCloud() {
+            // 1. Hiển thị tức thì từ sessionStorage nếu đã có bộ nhớ đệm
+            try {
+                const cachedRaw = sessionStorage.getItem('meda_menu_cache');
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached && Array.isArray(cached.products) && cached.products.length > 0) {
+                        globalProducts = cached.products;
+                        globalInventory = cached.inventory || [];
+                        if (cached.event) applyEventBanner(cached.event);
+                        renderMenu(true);
+                        updateCartUI();
+                    }
+                }
+            } catch (_) {}
+
             try {
                 // Phải đăng nhập ẩn danh trước khi đọc dữ liệu (Security Rules yêu cầu)
                 await readyAnon();
@@ -1077,31 +1083,33 @@
                     getDocs(collection(db, "products"))
                 ]);
 
-                if (eventSnap.exists()) {
-                    const config = eventSnap.data();
-                    const bannerEl = document.getElementById('dynamicEventBanner');
-                    if (config.isActive) {
-                        document.getElementById('evTitleRender').textContent = config.title || 'Sự Kiện';
-                        document.getElementById('evDescRender').textContent = config.desc || '';
-                        bannerEl.style.backgroundColor = config.bgColor === '#FFEBE6' ? 'var(--accent)' : config.bgColor;
-                        bannerEl.style.display = 'flex';
-                    }
-                }
+                const eventCfg = eventSnap.exists() ? eventSnap.data() : null;
+                applyEventBanner(eventCfg);
 
-                // Trang khách không được ghi dữ liệu. Nếu kho/menu còn trống thì
-                // quản trị viên tạo dữ liệu mẫu trong trang quản trị.
-                if (invSnap.empty) {
-                    globalInventory = [];
-                } else { globalInventory = invSnap.docs.map(d => ({ ...d.data(), id: d.id })); }
+                globalInventory = invSnap.empty
+                    ? []
+                    : invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
 
-                if (prodSnap.empty) {
-                    globalProducts = [];
-                } else { globalProducts = prodSnap.docs.map(d => { let data = d.data(); data.id = d.id; return data; }); }
-                
-                renderMenu(); updateCartUI();
+                globalProducts = prodSnap.empty
+                    ? []
+                    : prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+
+                try {
+                    sessionStorage.setItem('meda_menu_cache', JSON.stringify({
+                        event: eventCfg,
+                        inventory: globalInventory,
+                        products: globalProducts,
+                        cachedAt: Date.now()
+                    }));
+                } catch (_) {}
+
+                renderMenu(true);
+                updateCartUI();
             } catch (error) {
                 console.error("Lỗi tải dữ liệu:", error);
-                document.getElementById('productsGrid').innerHTML = '<div style="color:red; grid-column: 1/-1;">Lỗi kết nối Đám mây. Vui lòng tải lại trang.</div>';
+                if (!globalProducts.length) {
+                    document.getElementById('productsGrid').innerHTML = '<div style="color:red; grid-column: 1/-1;">Lỗi kết nối Đám mây. Vui lòng tải lại trang.</div>';
+                }
             }
         }
 
@@ -1117,8 +1125,8 @@
             return maxCups === Infinity ? 0 : maxCups;
         }
 
-        function renderMenu() {
-            const grid = document.getElementById('productsGrid'); grid.innerHTML = '';
+        // Chỉ cập nhật nhãn số lượng & nút bấm khi thêm/bớt giỏ hàng (không phá hủy DOM & không giải mã lại ảnh Base64)
+        function updateMenuStockOnly() {
             globalProducts.forEach(p => {
                 const maxCups = calculateMaxCups(p, globalInventory);
                 const inCart = cart.find(ci => ci.id === p.id);
@@ -1126,17 +1134,49 @@
                 const availableCups = maxCups - cartQty;
                 const isOut = availableCups <= 0;
 
-                grid.innerHTML += `
+                const stockEl = document.getElementById(`stock-tag-${p.id}`);
+                const btnEl = document.getElementById(`btn-add-${p.id}`);
+                if (stockEl) {
+                    stockEl.className = `stock-tag ${isOut ? 'stock-out' : 'stock-available'}`;
+                    stockEl.textContent = isOut ? 'Tạm hết nguyên liệu' : `Có thể pha: ${availableCups} ly`;
+                }
+                if (btnEl) {
+                    btnEl.disabled = isOut;
+                    btnEl.textContent = isOut ? 'Tạm Hết Món' : 'Thêm Vào Giỏ';
+                }
+            });
+        }
+
+        function renderMenu(forceFullRender = false) {
+            const grid = document.getElementById('productsGrid');
+            if (!forceFullRender && menuRenderedOnce) {
+                updateMenuStockOnly();
+                return;
+            }
+            if (!globalProducts.length) {
+                grid.innerHTML = '<div style="text-align: center; color: #888; grid-column: 1/-1;">Chưa có món nào trên thực đơn.</div>';
+                menuRenderedOnce = false;
+                return;
+            }
+            grid.innerHTML = globalProducts.map(p => {
+                const maxCups = calculateMaxCups(p, globalInventory);
+                const inCart = cart.find(ci => ci.id === p.id);
+                const cartQty = inCart ? inCart.quantity : 0;
+                const availableCups = maxCups - cartQty;
+                const isOut = availableCups <= 0;
+
+                return `
                     <div class="product-card">
-                        <div class="product-img-wrapper"><img src="${p.image}" class="product-img" onerror="this.src='https://via.placeholder.com/400x300?text=Me+Da+Coffee'"></div>
+                        <div class="product-img-wrapper"><img src="${p.image}" class="product-img" loading="lazy" onerror="this.src='https://via.placeholder.com/400x300?text=Me+Da+Coffee'"></div>
                         <div class="product-info">
                             <div class="product-name">${p.name}</div><div class="product-desc">"${p.description||''}"</div>
-                            <div class="product-price">${p.price.toLocaleString('vi-VN')} đ</div>
-                            <div class="stock-tag ${isOut ? 'stock-out' : 'stock-available'}">${isOut ? 'Tạm hết nguyên liệu' : `Có thể pha: ${availableCups} ly`}</div>
-                            <button class="btn-add" ${isOut ? 'disabled' : ''} onclick="window.addToCart('${p.id}')">${isOut ? 'Tạm Hết Món' : 'Thêm Vào Giỏ'}</button>
+                            <div class="product-price">${Number(p.price || 0).toLocaleString('vi-VN')} đ</div>
+                            <div id="stock-tag-${p.id}" class="stock-tag ${isOut ? 'stock-out' : 'stock-available'}">${isOut ? 'Tạm hết nguyên liệu' : `Có thể pha: ${availableCups} ly`}</div>
+                            <button id="btn-add-${p.id}" class="btn-add" ${isOut ? 'disabled' : ''} onclick="window.addToCart('${p.id}')">${isOut ? 'Tạm Hết Món' : 'Thêm Vào Giỏ'}</button>
                         </div>
                     </div>`;
-            });
+            }).join('');
+            menuRenderedOnce = true;
         }
 
         window.toggleCart = function() {
@@ -1148,14 +1188,14 @@
             const product = globalProducts.find(p => p.id === productId); if (!product) return;
             const existing = cart.find(item => item.id === productId);
             if (existing) existing.quantity++; else cart.push({ ...product, quantity: 1 });
-            updateCartUI(); renderMenu();
+            updateCartUI(); renderMenu(false);
             if(!document.getElementById('cartSidebar').classList.contains('open')) window.toggleCart();
         }
 
         window.changeQuantity = function(productId, delta) {
             const item = cart.find(i => i.id === productId); if (!item) return;
             item.quantity += delta; if (item.quantity <= 0) cart = cart.filter(i => i.id !== productId);
-            updateCartUI(); renderMenu();
+            updateCartUI(); renderMenu(false);
             if (cart.length === 0) setTimeout(window.toggleCart, 500);
         }
 
@@ -1168,14 +1208,14 @@
                 totalEl.textContent = '0 đ'; btnCheckout.disabled = true; infoBox.style.display = 'none'; return;
             }
 
-            container.innerHTML = ''; let total = 0;
-            cart.forEach(item => {
+            let total = 0;
+            container.innerHTML = cart.map(item => {
                 total += item.price * item.quantity;
-                container.innerHTML += `<div class="cart-item">
+                return `<div class="cart-item">
                     <div class="cart-item-info"><h4>${item.name}</h4><span>${item.price.toLocaleString('vi-VN')} đ</span></div>
                     <div class="cart-item-qty"><button class="btn-qty" onclick="window.changeQuantity('${item.id}', -1)">-</button><span style="font-weight:bold;">${item.quantity}</span><button class="btn-qty" onclick="window.changeQuantity('${item.id}', 1)">+</button></div>
                 </div>`;
-            });
+            }).join('');
             totalEl.textContent = total.toLocaleString('vi-VN') + ' đ'; btnCheckout.disabled = false; infoBox.style.display = 'block';
         }
 
@@ -1184,8 +1224,14 @@
             const custName = document.getElementById('custName').value.trim();
             if (!custName) { alert("Vui lòng cho quán biết tên để gọi khi nước đã pha xong nhé!"); document.getElementById('custName').focus(); return; }
             localStorage.setItem('meda_pending_order', JSON.stringify({
-                orderId: 'MD' + Math.floor(100000 + Math.random() * 900000), customerName: custName, orderType: document.getElementById('orderType').value,
-                items: cart, total: cart.reduce((sum, i) => sum + i.price * i.quantity, 0), createdAt: new Date().toLocaleString('vi-VN')
+                orderId: 'MD' + Math.floor(100000 + Math.random() * 900000),
+                customerName: custName,
+                orderType: document.getElementById('orderType').value,
+                items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity, recipe: i.recipe || [] })),
+                total: cart.reduce((sum, i) => sum + i.price * i.quantity, 0),
+                createdAt: fmtDateTimeVN(),
+                dateKey: fmtDateVN(),
+                createdAtMs: Date.now()
             }));
             window.location.href = 'checkout.html';
         }

@@ -56,6 +56,17 @@ function dayKey(d = new Date()) {
   return `${p.day}/${p.month}/${p.year}`;
 }
 
+/** Ngày giờ đầy đủ theo múi giờ VN, định dạng HH:mm:ss DD/MM/YYYY. */
+function dateTimeVN(d = new Date()) {
+  const p = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ,
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  }).formatToParts(d).reduce((a, x) => ((a[x.type] = x.value), a), {});
+  const hr = p.hour === '24' ? '00' : p.hour;
+  return `${hr}:${p.minute}:${p.second} ${p.day}/${p.month}/${p.year}`;
+}
+
 /** Giờ (0-23) theo múi giờ VN. */
 function hourNow() {
   return Number(new Intl.DateTimeFormat('en-GB', {
@@ -298,7 +309,7 @@ async function buildDailyReport(dateStr) {
   ]);
   const orders = ordersSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
   const day = dateStr || dayKey();
-  const todayOrders = orders.filter((o) => o.createdAt && String(o.createdAt).includes(day));
+  const todayOrders = orders.filter((o) => o.dateKey === day || (o.createdAt && String(o.createdAt).includes(day)));
 
   let revenue = 0, cups = 0, dineIn = 0, takeAway = 0;
   const summary = {};
@@ -494,32 +505,48 @@ exports.placeOrder = onCall(async (req) => {
     return next;
   });
 
+  const nowMs = Date.now();
+  const todayStr = dayKey(new Date(nowMs));
   const order = {
     orderId: cleanStr(data.orderId, 20) || ('MD' + Math.floor(100000 + Math.random() * 900000)),
     customerName, orderType, items, total, queueNumber: queue,
     status: 'Chờ pha chế',
-    createdAt: new Date().toLocaleString('vi-VN'),
+    createdAt: dateTimeVN(new Date(nowMs)),
+    dateKey: todayStr,
+    createdAtMs: nowMs,
     timestamp: FieldValue.serverTimestamp(),
   };
 
-  // --- Ghi đơn + trừ kho + cộng doanh thu (1 batch) ---
+  // --- Ghi đơn + trừ kho + cộng doanh thu (1 batch, gộp nguyên liệu trùng) ---
   const batch = db.batch();
-  const orderRef = db.collection('orders').doc();
+  const orderRef = db.collection('orders').doc('ord_' + nowMs);
   batch.set(orderRef, order);
 
+  const usedIngMap = new Map();
   for (const it of items) {
     for (const ri of (it.recipe || [])) {
-      const ingRef = db.doc(`inventory/${ri.ingId}`);
-      const snap = await ingRef.get();
-      if (!snap.exists) continue;
-      const cur = Number(snap.data().quantity) || 0;
-      const next = Math.max(0, cur - (Number(ri.amount) || 0) * it.quantity);
-      batch.set(ingRef, { quantity: next }, { merge: true });
+      if (!ri || !ri.ingId) continue;
+      const prev = usedIngMap.get(ri.ingId) || 0;
+      usedIngMap.set(ri.ingId, prev + (Number(ri.amount) || 0) * it.quantity);
     }
   }
 
+  const ingIds = [...usedIngMap.keys()];
+  const ingRefs = ingIds.map((id) => db.doc(`inventory/${id}`));
+  const [ingSnaps, finSnap] = await Promise.all([
+    ingRefs.length ? db.getAll(...ingRefs) : Promise.resolve([]),
+    db.doc('config/finance').get()
+  ]);
+
+  ingSnaps.forEach((snap, idx) => {
+    if (!snap.exists) return;
+    const ingId = ingIds[idx];
+    const cur = Number(snap.data().quantity) || 0;
+    const next = Math.max(0, cur - (usedIngMap.get(ingId) || 0));
+    batch.set(ingRefs[idx], { quantity: next }, { merge: true });
+  });
+
   const finRef = db.doc('config/finance');
-  const finSnap = await finRef.get();
   const fin = finSnap.exists ? finSnap.data() : { fixedCosts: 0, ingredientCosts: 0, totalRevenue: 0 };
   batch.set(finRef, {
     fixedCosts: Number(fin.fixedCosts) || 0,

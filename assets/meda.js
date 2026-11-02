@@ -3,15 +3,19 @@ import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/1
 import {
     getFirestore,
     collection,
+    query,
+    where,
     getDocs,
     doc,
     getDoc,
     setDoc,
     updateDoc,
-    runTransaction
+    writeBatch,
+    runTransaction,
+    serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
 
-const firebaseConfig = {
+export const firebaseConfig = {
     apiKey: "AIzaSyAtZN8CGdH0M-OTs9Z2gGCsiA2AWJ0WRXg",
     authDomain: "meda-e0955.firebaseapp.com",
     projectId: "meda-e0955",
@@ -21,9 +25,9 @@ const firebaseConfig = {
     measurementId: "G-8FVX96XD07"
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const db = getFirestore(app);
+export const auth = getAuth(app);
 
 const DEFAULT_ADMIN_PASS = "meda2026";
 const ADMIN_SESSION_KEY = "meda_admin_authenticated";
@@ -46,31 +50,155 @@ export async function sha256Pass(text) {
     return "fb:" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
 }
 
-function fmtDateVN(d = new Date()) {
-    const vn = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
-    return `${vn.getDate().toString().padStart(2, "0")}/${(vn.getMonth() + 1).toString().padStart(2, "0")}/${vn.getFullYear()}`;
+// ==================== TIỆN ÍCH NGÀY GIỜ & CHUẨN HÓA TIMESTAMP ĐƠN HÀNG ====================
+
+function getVNDateParts(d = new Date()) {
+    try {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+        }).formatToParts(d);
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        return {
+            day: (map.day || "01").padStart(2, "0"),
+            month: (map.month || "01").padStart(2, "0"),
+            year: map.year || String(d.getFullYear()),
+            hour: (map.hour === "24" ? "00" : (map.hour || "00")).padStart(2, "0"),
+            minute: (map.minute || "00").padStart(2, "0"),
+            second: (map.second || "00").padStart(2, "0")
+        };
+    } catch (_) {
+        const vn = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+        return {
+            day: String(vn.getDate()).padStart(2, "0"),
+            month: String(vn.getMonth() + 1).padStart(2, "0"),
+            year: String(vn.getFullYear()),
+            hour: String(vn.getHours()).padStart(2, "0"),
+            minute: String(vn.getMinutes()).padStart(2, "0"),
+            second: String(vn.getSeconds()).padStart(2, "0")
+        };
+    }
 }
 
-function fmtDateTimeVN(d = new Date()) {
-    const vn = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
-    const time = `${vn.getHours().toString().padStart(2, "0")}:${vn.getMinutes().toString().padStart(2, "0")}:${vn.getSeconds().toString().padStart(2, "0")}`;
-    const date = `${vn.getDate().toString().padStart(2, "0")}/${(vn.getMonth() + 1).toString().padStart(2, "0")}/${vn.getFullYear()}`;
-    return `${time} ${date}`;
+export function fmtDateVN(d = new Date()) {
+    const p = getVNDateParts(d);
+    return `${p.day}/${p.month}/${p.year}`;
+}
+
+export function fmtDateTimeVN(d = new Date()) {
+    const p = getVNDateParts(d);
+    return `${p.hour}:${p.minute}:${p.second} ${p.day}/${p.month}/${p.year}`;
 }
 
 function getVNCurrentHour() {
-    const vn = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
-    return vn.getHours();
+    return Number(getVNDateParts(new Date()).hour) || 0;
 }
 
-// 1. Khởi tạo kết nối (không bắt buộc bật Anonymous Auth vẫn chạy được)
-export async function ready() {
-    try {
-        if (!auth.currentUser) {
-            await signInAnonymously(auth).catch(() => null);
+/**
+ * Chuẩn hóa thời gian tạo đơn hàng sang mili-giây (epoch ms).
+ * Hỗ trợ đầy đủ:
+ *  - createdAtMs (Number ms)
+ *  - Firestore Timestamp ({ seconds, nanoseconds } hoặc toMillis()) từ các đơn trước 25/10
+ *  - Number timestamp (Date.now() ms hoặc epoch seconds) từ các đơn sau 25/10
+ *  - Chuỗi createdAt định dạng Việt Nam ("HH:mm:ss DD/MM/YYYY", "DD/MM/YYYY, HH:mm:ss", ...)
+ *  - Mã tài liệu dạng "ord_<timestamp_ms>"
+ */
+export function getOrderTimeMs(order) {
+    if (!order || typeof order !== "object") return 0;
+
+    if (typeof order.createdAtMs === "number" && Number.isFinite(order.createdAtMs) && order.createdAtMs > 0) {
+        return order.createdAtMs;
+    }
+
+    const ts = order.timestamp;
+    if (typeof ts === "number" && Number.isFinite(ts) && ts > 0) {
+        return ts > 1e11 ? ts : ts * 1000;
+    }
+    if (ts && typeof ts === "object") {
+        if (typeof ts.toMillis === "function") {
+            const ms = ts.toMillis();
+            if (Number.isFinite(ms) && ms > 0) return ms;
         }
-    } catch (_) {}
-    return auth.currentUser || { uid: "anon-spark-user" };
+        const sec = typeof ts.seconds === "number" ? ts.seconds : (typeof ts._seconds === "number" ? ts._seconds : null);
+        if (sec !== null && Number.isFinite(sec)) {
+            const nano = Number(ts.nanoseconds || ts._nanoseconds || 0);
+            return sec * 1000 + Math.floor(nano / 1e6);
+        }
+    }
+
+    if (order.createdAt && typeof order.createdAt === "string") {
+        const s = order.createdAt.trim();
+        const dateMatch = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (dateMatch) {
+            const day = parseInt(dateMatch[1], 10);
+            const month = parseInt(dateMatch[2], 10);
+            const year = parseInt(dateMatch[3], 10);
+            const timeMatch = s.match(/(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+            const hr = timeMatch ? parseInt(timeMatch[1], 10) : 0;
+            const min = timeMatch ? parseInt(timeMatch[2], 10) : 0;
+            const sec = (timeMatch && timeMatch[3]) ? parseInt(timeMatch[3], 10) : 0;
+            const parsed = new Date(year, month - 1, day, hr, min, sec).getTime();
+            if (Number.isFinite(parsed) && parsed > 0) return parsed;
+        }
+        const fallback = Date.parse(s);
+        if (Number.isFinite(fallback) && fallback > 0) return fallback;
+    }
+
+    const rawId = String(order.id || order.orderId || "");
+    const idMatch = rawId.match(/ord_(\d{10,15})/);
+    if (idMatch) {
+        const idNum = parseInt(idMatch[1], 10);
+        if (Number.isFinite(idNum) && idNum > 0) return idNum > 1e11 ? idNum : idNum * 1000;
+    }
+
+    return 0;
+}
+
+/**
+ * Trích xuất chuỗi ngày chuẩn "DD/MM/YYYY" (có số 0 ở đầu) cho mọi đơn hàng.
+ */
+export function getOrderDateKeyVN(order) {
+    if (!order || typeof order !== "object") return "";
+    if (typeof order.dateKey === "string" && /^\d{2}\/\d{2}\/\d{4}$/.test(order.dateKey)) {
+        return order.dateKey;
+    }
+    if (order.createdAt && typeof order.createdAt === "string") {
+        const m = order.createdAt.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (m) {
+            const d = m[1].padStart(2, "0");
+            const mo = m[2].padStart(2, "0");
+            const y = m[3];
+            return `${d}/${mo}/${y}`;
+        }
+    }
+    const ms = getOrderTimeMs(order);
+    if (ms > 0) {
+        return fmtDateVN(new Date(ms));
+    }
+    return "";
+}
+
+// ==================== XÁC THỰC & PHIÊN QUẢN TRỊ (CÓ CACHE PROMISE) ====================
+
+let authReadyPromise = null;
+
+// 1. Khởi tạo kết nối (không bắt buộc bật Anonymous Auth vẫn chạy được, chống gọi trùng lặp)
+export async function ready() {
+    if (auth.currentUser) return auth.currentUser;
+    if (!authReadyPromise) {
+        authReadyPromise = signInAnonymously(auth)
+            .then(cred => cred.user)
+            .catch(() => ({ uid: "anon-spark-user" }))
+            .finally(() => { authReadyPromise = null; });
+    }
+    return (await authReadyPromise) || auth.currentUser || { uid: "anon-spark-user" };
 }
 
 // 2. Kiểm tra phiên đăng nhập Admin / Nhân viên
@@ -138,15 +266,22 @@ export async function changeAdminPassword(oldPass, newPass) {
 
 // ==================== HỆ THỐNG ZALO TRỰC TIẾP & ĐỒNG BỘ 24/7 ====================
 
-async function loadFullZaloSettings() {
+let cachedZaloSettings = null;
+let cachedZaloSettingsAt = 0;
+const ZALO_CACHE_TTL_MS = 15000;
+
+async function loadFullZaloSettings(forceRefresh = false) {
+    if (!forceRefresh && cachedZaloSettings && (Date.now() - cachedZaloSettingsAt < ZALO_CACHE_TTL_MS)) {
+        return cachedZaloSettings;
+    }
     const [zaloSnap, tokenSnap] = await Promise.all([
         getDoc(doc(db, "config", "zalo")).catch(() => null),
         getDoc(doc(db, "config", "zaloToken")).catch(() => null)
     ]);
     const cfg = (zaloSnap && zaloSnap.exists()) ? zaloSnap.data() : {};
     const tokData = (tokenSnap && tokenSnap.exists()) ? tokenSnap.data() : {};
-    const botToken = tokData.botToken || cfg.botToken || "";
-    return {
+    const botToken = tokData.botToken || tokData.token || cfg.botToken || "";
+    cachedZaloSettings = {
         mode: cfg.mode || "zalo_bot",
         botToken,
         botTokenSet: Boolean(botToken),
@@ -167,6 +302,8 @@ async function loadFullZaloSettings() {
         lastDailySummaryAt: cfg.lastDailySummaryAt || 0,
         zaloCodeHash: cfg.zaloCodeHash || ""
     };
+    cachedZaloSettingsAt = Date.now();
+    return cachedZaloSettings;
 }
 
 export async function sendMessageToZalo(text, type = "notification", extraData = {}) {
@@ -252,8 +389,8 @@ export async function sendMessageToZalo(text, type = "notification", extraData =
     return { ok: false, reason: "Phương thức Zalo không hợp lệ.", message: text };
 }
 
-function calcMaxCups(product, inventory) {
-    if (!product.recipe || product.recipe.length === 0) return 999;
+export function calcMaxCups(product, inventory) {
+    if (!product || !product.recipe || product.recipe.length === 0) return 999;
     let maxCups = Infinity;
     product.recipe.forEach(ri => {
         const inv = inventory.find(i => i.id === ri.ingId);
@@ -268,7 +405,7 @@ async function generateStockAlertMessage() {
         getDocs(collection(db, "inventory")),
         getDocs(collection(db, "products"))
     ]);
-    const inventory = invSnap.docs.map(d => d.data());
+    const inventory = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
     const products = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
 
     const outIngs = inventory.filter(i => Number(i.quantity) <= 0).map(i => `• ❌ ${i.name}: HẾT SẠCH (0 ${i.unit})`);
@@ -292,20 +429,28 @@ async function generateStockAlertMessage() {
     return { msg, hasAlert, outIngs, lowIngs, outProds };
 }
 
+/**
+ * Tải danh sách đơn hàng của một ngày cụ thể (ưu tiên truy vấn theo dateKey, fallback nếu có đơn cũ chưa gắn dateKey).
+ */
+async function fetchOrdersForDateVN(targetDateStr) {
+    const ordersSnap = await getDocs(collection(db, "orders"));
+    return ordersSnap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(o => getOrderDateKeyVN(o) === targetDateStr || (o.createdAt && String(o.createdAt).includes(targetDateStr)));
+}
+
 async function generateDailyReportMessage(targetDateStr = fmtDateVN()) {
-    const [finSnap, invSnap, prodSnap, ordersSnap] = await Promise.all([
+    const [finSnap, invSnap, prodSnap, dayOrders] = await Promise.all([
         getDoc(doc(db, "config", "finance")),
         getDocs(collection(db, "inventory")),
         getDocs(collection(db, "products")),
-        getDocs(collection(db, "orders"))
+        fetchOrdersForDateVN(targetDateStr)
     ]);
 
     const fin = finSnap.exists() ? finSnap.data() : { fixedCosts: 0, ingredientCosts: 0, totalRevenue: 0 };
-    const inventory = invSnap.docs.map(d => d.data());
+    const inventory = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
     const products = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-    const allOrders = ordersSnap.docs.map(d => d.data());
 
-    const dayOrders = allOrders.filter(o => o.createdAt && o.createdAt.includes(targetDateStr));
     let dailyRevenue = 0;
     let dailyCups = 0;
     const soldMap = {};
@@ -360,13 +505,74 @@ async function generateDailyReportMessage(targetDateStr = fmtDateVN()) {
     return { msg, dailyRevenue, dailyCups, orderCount: dayOrders.length };
 }
 
+/**
+ * Đẩy thông báo Zalo cho đơn hàng mới ở chế độ bất đồng bộ (không chặn giao diện thanh toán của khách).
+ */
+async function notifyNewOrderZaloAsync(orderData, verifiedItems, todayStr) {
+    try {
+        const cfg = await loadFullZaloSettings();
+        if (!cfg.enableAuto || !cfg.notifyOrderDaily) return;
+
+        // Tải song song đơn hàng hôm nay + kho/sản phẩm (nếu cần cảnh báo kho)
+        const needStockCheck = cfg.notifyLowStock || cfg.notifyOutProduct;
+        const [todayOrders, invSnap, prodSnap] = await Promise.all([
+            fetchOrdersForDateVN(todayStr),
+            needStockCheck ? getDocs(collection(db, "inventory")) : Promise.resolve(null),
+            needStockCheck ? getDocs(collection(db, "products")) : Promise.resolve(null)
+        ]);
+
+        let dailyRev = 0, dailyCups = 0;
+        todayOrders.forEach(o => {
+            dailyRev += Number(o.total || 0);
+            if (Array.isArray(o.items)) {
+                o.items.forEach(it => { dailyCups += Number(it.quantity || 0); });
+            }
+        });
+
+        const itemLines = verifiedItems
+            .map(i => `  + ${i.name} x${i.quantity} (${(i.price * i.quantity).toLocaleString("vi-VN")}đ)`)
+            .join("\n");
+
+        const stockAlerts = [];
+        if (needStockCheck && invSnap && prodSnap) {
+            const allInv = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+            const allProds = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+            if (cfg.notifyLowStock) {
+                allInv.filter(i => Number(i.quantity) <= 0).forEach(i => stockAlerts.push(`❌ Hết NL: ${i.name}`));
+                allInv.filter(i => Number(i.quantity) > 0 && Number(i.quantity) <= 50).forEach(i => stockAlerts.push(`⚠️ Sắp hết NL: ${i.name} (còn ${i.quantity} ${i.unit})`));
+            }
+            if (cfg.notifyOutProduct) {
+                allProds.filter(p => calcMaxCups(p, allInv) === 0).forEach(p => stockAlerts.push(`🚫 Hết món: ${p.name}`));
+            }
+        }
+
+        const orderMsg = [
+            `🧋 [MÊ ĐÁ] ĐƠN HÀNG MỚI #${orderData.queueNumber}`,
+            `🕒 Lúc: ${orderData.createdAt}`,
+            `👤 Khách: ${orderData.customerName} (${orderData.orderType})`,
+            `🧾 Mã đơn: #${orderData.orderId}`,
+            `------------------------`,
+            `Chi tiết món:`,
+            itemLines,
+            `💰 Thanh toán đơn này: ${orderData.total.toLocaleString("vi-VN")} VNĐ`,
+            `========================`,
+            `📈 Lũy kế hôm nay (${todayStr}): ${dailyRev.toLocaleString("vi-VN")} VNĐ (${todayOrders.length} đơn - ${dailyCups} ly)`,
+            ...(stockAlerts.length ? [`========================`, `⚠️ CẢNH BÁO KHO:`, ...stockAlerts] : [])
+        ].join("\n");
+
+        await sendMessageToZalo(orderMsg, "new_order", orderData);
+    } catch (err) {
+        console.warn("Không gửi được thông báo Zalo cho đơn mới:", err);
+    }
+}
+
 // 6. Bộ định tuyến toàn bộ tác vụ thay thế hoàn toàn Cloud Functions
 export async function callFn(name, payload = {}) {
     await ready();
 
     switch (name) {
         case "getZaloConfig": {
-            const cfg = await loadFullZaloSettings();
+            const cfg = await loadFullZaloSettings(Boolean(payload && payload.force));
             return cfg;
         }
 
@@ -388,7 +594,7 @@ export async function callFn(name, payload = {}) {
                 updatedAt: Date.now()
             };
             await setDoc(doc(db, "config", "zalo"), clean, { merge: true });
-            const full = await loadFullZaloSettings();
+            const full = await loadFullZaloSettings(true);
             return { ok: true, config: full };
         }
 
@@ -396,15 +602,16 @@ export async function callFn(name, payload = {}) {
             const token = String(payload.token || "").trim();
             if (token) {
                 await Promise.all([
-                    setDoc(doc(db, "config", "zaloToken"), { botToken: token, updatedAt: Date.now() }, { merge: true }),
+                    setDoc(doc(db, "config", "zaloToken"), { botToken: token, token, updatedAt: Date.now() }, { merge: true }),
                     setDoc(doc(db, "config", "zalo"), { botToken: token, botTokenSet: true, updatedAt: Date.now() }, { merge: true })
                 ]);
+                cachedZaloSettings = null;
             }
             return { ok: true };
         }
 
         case "zaloFetchUpdates": {
-            const cfg = await loadFullZaloSettings();
+            const cfg = await loadFullZaloSettings(true);
             const token = String(payload.token || cfg.botToken || "").trim();
             if (!token) {
                 throw new Error("Bạn chưa lưu Zalo Bot Token! Hãy dán Token rồi bấm '💾 Lưu Cấu Hình Zalo' trước.");
@@ -439,6 +646,7 @@ export async function callFn(name, payload = {}) {
                     const senderName = (msg.from && (msg.from.display_name || msg.from.name)) || "";
                     if (chatId) {
                         await setDoc(doc(db, "config", "zalo"), { botChatId: String(chatId) }, { merge: true });
+                        cachedZaloSettings = null;
                         return { ok: true, found: { id: String(chatId), name: senderName } };
                     }
                 }
@@ -475,12 +683,13 @@ export async function callFn(name, payload = {}) {
                     lastDailySummaryDate: todayStr,
                     lastDailySummaryAt: Date.now()
                 }, { merge: true });
+                cachedZaloSettings = null;
             }
             return res;
         }
 
         case "runAutomationNow": {
-            const cfg = await loadFullZaloSettings();
+            const cfg = await loadFullZaloSettings(true);
             const nowHour = getVNCurrentHour();
             const todayStr = fmtDateVN();
             const sent = [];
@@ -512,6 +721,7 @@ export async function callFn(name, payload = {}) {
                         lastDailySummaryDate: todayStr,
                         lastDailySummaryAt: Date.now()
                     }, { merge: true });
+                    cachedZaloSettings = null;
                     sent.push(`Đã gửi báo cáo doanh thu ngày ${todayStr}.`);
                 } else {
                     errors.push(r2.reason || "Không gửi được báo cáo doanh thu ngày.");
@@ -525,16 +735,21 @@ export async function callFn(name, payload = {}) {
             const rawItems = Array.isArray(payload.items) ? payload.items : [];
             if (!rawItems.length) throw new Error("Giỏ hàng trống!");
 
-            const [prodSnap, invSnap, finSnap] = await Promise.all([
-                getDocs(collection(db, "products")),
-                getDocs(collection(db, "inventory")),
-                getDoc(doc(db, "config", "finance"))
+            // Tối ưu tốc độ: Chỉ đọc các món có trong giỏ hàng (thay vì tải toàn bộ collection products chứa ảnh Base64 nặng)
+            const uniqueProdIds = [...new Set(rawItems.map(i => String(i.id || "").trim()).filter(Boolean))];
+            const [prodDocSnaps, finSnap] = await Promise.all([
+                Promise.all(uniqueProdIds.map(id => getDoc(doc(db, "products", id)).catch(() => null))),
+                getDoc(doc(db, "config", "finance")).catch(() => null)
             ]);
 
             const productsMap = {};
-            prodSnap.docs.forEach(d => { productsMap[d.id] = { ...d.data(), id: d.id }; });
-            const inventoryMap = {};
-            invSnap.docs.forEach(d => { inventoryMap[d.id] = { ...d.data(), id: d.id }; });
+            prodDocSnaps.forEach((snap, idx) => {
+                if (snap && snap.exists()) {
+                    const d = snap.data();
+                    productsMap[uniqueProdIds[idx]] = { ...d, id: snap.id };
+                    if (d.id) productsMap[d.id] = { ...d, id: snap.id };
+                }
+            });
 
             let calculatedTotal = 0;
             const verifiedItems = [];
@@ -549,19 +764,24 @@ export async function callFn(name, payload = {}) {
                 calculatedTotal += price * qty;
                 verifiedItems.push({ id: item.id, name, price, quantity: qty });
 
-                if (dbProd && Array.isArray(dbProd.recipe)) {
-                    dbProd.recipe.forEach(ri => {
+                const recipe = (dbProd && Array.isArray(dbProd.recipe))
+                    ? dbProd.recipe
+                    : (Array.isArray(item.recipe) ? item.recipe : []);
+                recipe.forEach(ri => {
+                    if (ri && ri.ingId) {
                         usedIngredients[ri.ingId] = (usedIngredients[ri.ingId] || 0) + Number(ri.amount || 0) * qty;
-                    });
-                }
+                    }
+                });
             }
 
-            // Cấp số thứ tự theo ngày (không trùng lặp)
+            // Chỉ tải những nguyên liệu thực sự cần trừ kho + cấp số thứ tự song song
+            const usedIngIds = Object.keys(usedIngredients);
             const todayStr = fmtDateVN();
-            let queueNumber = 1;
             const queueRef = doc(db, "config", "queue");
-            try {
-                queueNumber = await runTransaction(db, async (tx) => {
+
+            const [ingSnaps, queueNumber] = await Promise.all([
+                Promise.all(usedIngIds.map(ingId => getDoc(doc(db, "inventory", ingId)).catch(() => null))),
+                runTransaction(db, async (tx) => {
                     const qDoc = await tx.get(queueRef);
                     let nextNum = 1;
                     if (qDoc.exists()) {
@@ -572,31 +792,15 @@ export async function callFn(name, payload = {}) {
                     }
                     tx.set(queueRef, { date: todayStr, current: nextNum, updatedAt: Date.now() });
                     return nextNum;
-                });
-            } catch (_) {
-                queueNumber = Math.floor(100 + Math.random() * 900);
-            }
+                }).catch(() => Math.floor(100 + Math.random() * 900))
+            ]);
 
-            // Trừ kho nguyên liệu
-            const invPromises = Object.entries(usedIngredients).map(([ingId, usedAmt]) => {
-                const inv = inventoryMap[ingId];
-                if (inv) {
-                    const newQty = Math.max(0, Number(inv.quantity || 0) - usedAmt);
-                    inv.quantity = newQty;
-                    return updateDoc(doc(db, "inventory", ingId), { quantity: newQty }).catch(() => {});
-                }
-                return Promise.resolve();
-            });
+            const nowMs = Date.now();
+            const createdAt = fmtDateTimeVN(new Date(nowMs));
+            const orderDocId = "ord_" + nowMs;
 
-            // Cộng doanh thu vào config/finance
-            const curRev = finSnap.exists() ? Number(finSnap.data().totalRevenue || 0) : 0;
-            const finPromise = setDoc(doc(db, "config", "finance"), {
-                totalRevenue: curRev + calculatedTotal
-            }, { merge: true }).catch(() => {});
-
-            // Lưu đơn hàng vào collection orders
-            const createdAt = fmtDateTimeVN();
-            const orderDocId = "ord_" + Date.now();
+            // Lưu cả timestamp (Firestore ServerTimestamp) + createdAtMs (Number) + dateKey ("DD/MM/YYYY")
+            // để tương thích 100% với mọi bộ lọc ngày, orderBy("timestamp", "desc") và onSnapshot realtime!
             const orderData = {
                 orderId: payload.orderId || orderDocId,
                 customerName: payload.customerName || "Khách hàng",
@@ -604,59 +808,36 @@ export async function callFn(name, payload = {}) {
                 items: verifiedItems,
                 total: calculatedTotal,
                 queueNumber,
-                status: "Chờ xử lý",
+                status: "Chờ pha chế",
                 createdAt,
-                timestamp: Date.now(),
+                dateKey: todayStr,
+                createdAtMs: nowMs,
+                timestamp: serverTimestamp(),
                 zaloNotified: true
             };
 
-            await Promise.all([
-                ...invPromises,
-                finPromise,
-                setDoc(doc(db, "orders", orderDocId), orderData)
-            ]);
+            // Gom toàn bộ thao tác ghi (đơn hàng + trừ kho + cộng doanh thu) vào 1 Firestore Batch duy nhất
+            const batch = writeBatch(db);
+            batch.set(doc(db, "orders", orderDocId), orderData);
 
-            // Đẩy thông báo đơn mới + doanh thu trong ngày về Zalo ngay lập tức
-            try {
-                const cfg = await loadFullZaloSettings();
-                if (cfg.enableAuto && cfg.notifyOrderDaily) {
-                    const ordersSnap = await getDocs(collection(db, "orders"));
-                    const todayOrders = ordersSnap.docs.map(d => d.data()).filter(o => o.createdAt && o.createdAt.includes(todayStr));
-                    let dailyRev = 0, dailyCups = 0;
-                    todayOrders.forEach(o => {
-                        dailyRev += Number(o.total || 0);
-                        if (Array.isArray(o.items)) {
-                            o.items.forEach(it => { dailyCups += Number(it.quantity || 0); });
-                        }
-                    });
-
-                    const itemLines = verifiedItems.map(i => `  + ${i.name} x${i.quantity} (${(i.price * i.quantity).toLocaleString("vi-VN")}đ)`).join("\n");
-                    const allInv = Object.values(inventoryMap);
-                    const allProds = Object.values(productsMap);
-                    const outIngs = cfg.notifyLowStock ? allInv.filter(i => Number(i.quantity) <= 0).map(i => `❌ Hết NL: ${i.name}`) : [];
-                    const lowIngs = cfg.notifyLowStock ? allInv.filter(i => Number(i.quantity) > 0 && Number(i.quantity) <= 50).map(i => `⚠️ Sắp hết NL: ${i.name} (còn ${i.quantity} ${i.unit})`) : [];
-                    const outProds = cfg.notifyOutProduct ? allProds.filter(p => calcMaxCups(p, allInv) === 0).map(p => `🚫 Hết món: ${p.name}`) : [];
-                    const stockAlerts = [...outIngs, ...lowIngs, ...outProds];
-
-                    const orderMsg = [
-                        `🧋 [MÊ ĐÁ] ĐƠN HÀNG MỚI #${queueNumber}`,
-                        `🕒 Lúc: ${createdAt}`,
-                        `👤 Khách: ${orderData.customerName} (${orderData.orderType})`,
-                        `🧾 Mã đơn: #${orderData.orderId}`,
-                        `------------------------`,
-                        `Chi tiết món:`,
-                        itemLines,
-                        `💰 Thanh toán đơn này: ${calculatedTotal.toLocaleString("vi-VN")} VNĐ`,
-                        `========================`,
-                        `📈 Lũy kế hôm nay (${todayStr}): ${dailyRev.toLocaleString("vi-VN")} VNĐ (${todayOrders.length} đơn - ${dailyCups} ly)`,
-                        ...(stockAlerts.length ? [`========================`, `⚠️ CẢNH BÁO KHO:`, ...stockAlerts] : [])
-                    ].join("\n");
-
-                    await sendMessageToZalo(orderMsg, "new_order", orderData);
+            ingSnaps.forEach((snap, idx) => {
+                if (snap && snap.exists()) {
+                    const ingId = usedIngIds[idx];
+                    const curQty = Number(snap.data().quantity || 0);
+                    const newQty = Math.max(0, curQty - usedIngredients[ingId]);
+                    batch.update(doc(db, "inventory", ingId), { quantity: newQty });
                 }
-            } catch (err) {
-                console.warn("Không gửi được thông báo Zalo cho đơn mới:", err);
-            }
+            });
+
+            const curRev = (finSnap && finSnap.exists()) ? Number(finSnap.data().totalRevenue || 0) : 0;
+            batch.set(doc(db, "config", "finance"), {
+                totalRevenue: curRev + calculatedTotal
+            }, { merge: true });
+
+            await batch.commit();
+
+            // Đẩy thông báo Zalo trong nền (không chặn khách chờ phản hồi trên trang Checkout)
+            notifyNewOrderZaloAsync({ ...orderData, id: orderDocId }, verifiedItems, todayStr);
 
             return { ok: true, total: calculatedTotal, queueNumber, orderId: orderData.orderId };
         }
@@ -673,4 +854,6 @@ if (typeof window !== "undefined") {
     window.medaLogout = logoutAdmin;
     window.medaChangePassword = changeAdminPassword;
     window.medaCallFn = callFn;
+    window.medaGetOrderTimeMs = getOrderTimeMs;
+    window.medaGetOrderDateKeyVN = getOrderDateKeyVN;
 }
