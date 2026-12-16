@@ -394,19 +394,16 @@
             object-fit: contain;
             pointer-events: none;
             transform-origin: 50% 80%;
+            will-change: transform;
         }
 
-        /* 1. Trạng thái BÒ NGANG (Nhịp chân nhẹ nhàng, không biến dạng) */
-        #roamingTurtle.state-walk .turtle-img {
-            animation: petWalkWaddle 1.35s ease-in-out infinite alternate;
-        }
+        /* 1. Trạng thái BÒ NGANG (JS điều khiển 100% theo pha bước chân) */
         #roamingTurtle.state-walk .turtle-ground-shadow {
-            animation: turtleShadowWalk 1.35s ease-in-out infinite alternate;
+            transition: none;
         }
-        /* 2. Trạng thái BÒ XUỐNG / LEO DỌC */
+        /* 2. Trạng thái BÒ XUỐNG / LEO DỌC (JS điều khiển nhịp bò lắc xen kẽ theo bước) */
         #roamingTurtle.state-climb .turtle-img {
             transform-origin: 50% 50%;
-            animation: petCrawlVertical 1.2s ease-in-out infinite alternate;
         }
         /* 3. Trạng thái ĐỨNG NGHỈ NGÓ NGHIÊNG (Hít thở chậm rãi chữa lành) */
         #roamingTurtle.state-idle .turtle-img {
@@ -420,39 +417,6 @@
             animation: petStruggle 0.18s ease-in-out infinite alternate;
         }
 
-        @keyframes petWalkWaddle {
-            0% {
-                transform: translateY(0) rotate(-2deg);
-            }
-            50% {
-                transform: translateY(-2.5px) rotate(0deg);
-            }
-            100% {
-                transform: translateY(0) rotate(2deg);
-            }
-        }
-        @keyframes turtleShadowWalk {
-            0% {
-                transform: translateX(-50%) scaleX(1) scaleY(1);
-            }
-            50% {
-                transform: translateX(-50%) scaleX(0.92) scaleY(0.9);
-            }
-            100% {
-                transform: translateX(-50%) scaleX(1) scaleY(1);
-            }
-        }
-        @keyframes petCrawlVertical {
-            0% {
-                transform: translateX(-1.5px) rotate(-2deg);
-            }
-            50% {
-                transform: translateX(0) rotate(0deg);
-            }
-            100% {
-                transform: translateX(1.5px) rotate(2deg);
-            }
-        }
         @keyframes petIdleBreathe {
             0% {
                 transform: translateY(0) scale(1);
@@ -530,6 +494,31 @@
             0% { opacity: 0.8; transform: translate(0, 0) scale(0.6); }
             100% { opacity: 0; transform: translate(var(--dx, -6px), -18px) scale(1.15); }
         }
+
+        /* Dấu bước chân rùa siêu nhẹ (pool 5 node tái sử dụng, chỉ GPU transform/opacity) */
+        .turtle-step-dot {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 6px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(92, 71, 58, 0.32);
+            pointer-events: none;
+            z-index: 9997;
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+        @keyframes turtleStepDotFadeA {
+            0% { opacity: 1; transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) scale(1); }
+            100% { opacity: 0; transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) scale(0.55); }
+        }
+        @keyframes turtleStepDotFadeB {
+            0% { opacity: 1; transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) scale(1); }
+            100% { opacity: 0; transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) scale(0.55); }
+        }
+        .turtle-step-dot.dot-fade-a { animation: turtleStepDotFadeA 0.9s ease-out forwards; }
+        .turtle-step-dot.dot-fade-b { animation: turtleStepDotFadeB 0.9s ease-out forwards; }
 
         /* --- 6. MAIN CONTAINER & PRODUCT GRID --- */
         .container { max-width: 1300px; margin: 4rem auto 5rem; padding: 0 1.5rem; position: relative; z-index: 2;}
@@ -955,11 +944,64 @@
         const turtleWrapper = document.getElementById('roamingTurtle');
         const turtleRotator = document.getElementById('turtleRotator');
         const turtleFlipper = document.getElementById('turtleFlipper');
+        const turtleImg = document.getElementById('turtleImg');
         const turtleTooltip = document.getElementById('turtleTooltip');
         const turtleShadow = document.getElementById('turtleShadow');
 
         const TURTLE_SIZE = 90;
         const FOOT_OFFSET = 14; // Độ bù khoảng trống dưới chân trong ảnh rua-3d.gif để chân chạm sát viền
+        const STEP_CYCLE = 0.95; // ~0.95s mỗi nhịp bước rùa rõ ràng
+        const STEP_PUSH_END = 0.58;
+        const STEP_MEAN_STRIDE = 0.715; // Trung bình strideFactor trên 1 chu kỳ để giữ tốc độ px/s chuẩn
+
+        const STEP_DOT_POOL_SIZE = 5;
+        const stepDotPool = [];
+        let stepDotIndex = 0;
+        (function initStepDotPool() {
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < STEP_DOT_POOL_SIZE; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'turtle-step-dot';
+                stepDotPool.push(dot);
+                frag.appendChild(dot);
+            }
+            document.body.appendChild(frag);
+        })();
+
+        function triggerStepDot(footX, footY) {
+            const dot = stepDotPool[stepDotIndex];
+            stepDotIndex = (stepDotIndex + 1) % STEP_DOT_POOL_SIZE;
+            dot.style.setProperty('--dx', footX.toFixed(1) + 'px');
+            dot.style.setProperty('--dy', footY.toFixed(1) + 'px');
+            // Đảo class A/B để khởi động lại animation GPU mà không gây reflow (không đọc offsetWidth)
+            const useA = !dot.classList.contains('dot-fade-a');
+            dot.classList.toggle('dot-fade-a', useA);
+            dot.classList.toggle('dot-fade-b', !useA);
+        }
+
+        function computeStepGait(u, amp = 1) {
+            if (u < STEP_PUSH_END) {
+                const lift = Math.max(0, Math.sin((u / STEP_PUSH_END) * Math.PI));
+                return {
+                    lift,
+                    bobY: -4.5 * lift * amp,
+                    tilt: (2.8 * lift - 1.2 * (u / STEP_PUSH_END)) * amp,
+                    strideFactor: 0.12 + 1.85 * Math.pow(lift, 1.4),
+                    shadowScaleX: 1 - 0.14 * lift * amp,
+                    shadowOpacity: 0.85 - 0.25 * lift * amp
+                };
+            }
+            const settleT = (u - STEP_PUSH_END) / (1 - STEP_PUSH_END);
+            const settlePulse = Math.sin(settleT * Math.PI);
+            return {
+                lift: 0,
+                bobY: 0,
+                tilt: -1.2 * (1 - settleT) * amp,
+                strideFactor: 0.10,
+                shadowScaleX: 1 + 0.04 * settlePulse * amp,
+                shadowOpacity: 0.85 + 0.05 * settlePulse * amp
+            };
+        }
 
         const surfaceQuotes = {
             logo: [
@@ -1007,10 +1049,15 @@
         function setPetStateClass(stateName) {
             turtleWrapper.classList.remove('state-walk', 'state-climb', 'state-idle', 'state-drag');
             turtleWrapper.classList.add('state-' + stateName);
-        }
-
-        function easeInOutCubic(t) {
-            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            if (stateName === 'idle' || stateName === 'drag') {
+                if (turtleImg) turtleImg.style.transform = '';
+                if (turtleShadow) {
+                    turtleShadow.style.transform = '';
+                    if (stateName === 'idle') turtleShadow.style.opacity = '';
+                }
+            } else if (stateName === 'climb') {
+                if (turtleShadow) turtleShadow.style.transform = '';
+            }
         }
 
         // Đặt tư thế xoay & hướng nhìn của rùa (tách rotate ở #turtleRotator và scaleX ở #turtleFlipper để không bao giờ bị bẹp ngang)
@@ -1188,7 +1235,7 @@
             }
 
             const approxArcLen = 0.5 * (dist + Math.hypot(cx - sx, cy - sy) + Math.hypot(destX - cx, destY - cy));
-            const duration = Math.max(0.85, Math.min(4.2, approxArcLen / 52));
+            const duration = Math.max(0.95, Math.min(5.5, approxArcLen / 38));
 
             state.mode = 'crawl-transition';
             state.curve = {
@@ -1198,7 +1245,7 @@
                 cy,
                 dx: destX,
                 dy: destY,
-                elapsed: 0,
+                progress: 0,
                 duration,
                 onDone: onDone || null
             };
@@ -1279,9 +1326,9 @@
             state.progress = progress;
             state.dir = dir;
             state.speed = (edgeType === 'left' || edgeType === 'right')
-                ? (24 + Math.random() * 2.5)
-                : (25 + Math.random() * 4.5); // ~24-30px/s thong thả tự nhiên
-            state.curSpeed = 3; // Bắt đầu tăng tốc dịu nhẹ
+                ? (23 + Math.random() * 2)
+                : (28 + Math.random() * 4); // Ngang ~28-32px/s, leo dọc ~24px/s
+            state.curSpeed = 10; // Bắt đầu tăng tốc dịu nhẹ nhưng vào bước ngay
             state.pendingIdle = false;
 
             if (edgeType === 'left' || edgeType === 'right') {
@@ -1337,7 +1384,7 @@
         let lastTime = performance.now();
 
         function animateTurtle(now) {
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
             lastTime = now;
 
             if (!isDragging) {
@@ -1355,9 +1402,16 @@
                         const smoothRate = desiredSpeed < state.curSpeed ? 5.2 : 3.5;
                         state.curSpeed += (desiredSpeed - state.curSpeed) * (1 - Math.exp(-smoothRate * dt));
 
-                        // Nhịp bước chân hữu cơ đồng bộ với nhịp lắc 1.35s
-                        state.stepPhase += dt * ((Math.PI * 2) / 1.35);
-                        const strideVelocity = state.curSpeed * (1 + 0.14 * Math.sin(state.stepPhase));
+                        // Nhịp bước rùa 100% đồng bộ pha (~0.95s/bước: đẩy-nhấc tiến tới -> đặt chân-dừng nhẹ)
+                        const speedRatio = state.speed > 0 ? Math.min(1, state.curSpeed / state.speed) : 0;
+                        const cadenceScale = 0.45 + 0.55 * speedRatio;
+                        const prevU = state.stepPhase % 1;
+                        state.stepPhase += (dt / STEP_CYCLE) * cadenceScale;
+                        const u = state.stepPhase % 1;
+                        const amp = Math.min(1, state.curSpeed / 14);
+                        const gait = computeStepGait(u, amp);
+
+                        const strideVelocity = (state.curSpeed / STEP_MEAN_STRIDE) * gait.strideFactor;
                         state.progress += (state.dir * strideVelocity * dt) / coords.length;
 
                         const clamped = Math.max(0, Math.min(1, state.progress));
@@ -1365,12 +1419,28 @@
                         state.x = updated.x;
                         state.y = updated.y;
 
+                        if (turtleImg) {
+                            turtleImg.style.transform = `translate3d(0, ${gait.bobY.toFixed(2)}px, 0) rotate(${gait.tilt.toFixed(2)}deg)`;
+                        }
+                        if (turtleShadow) {
+                            const sy = (0.94 + 0.06 * gait.shadowScaleX).toFixed(3);
+                            turtleShadow.style.transform = `translateX(-50%) scaleX(${gait.shadowScaleX.toFixed(3)}) scaleY(${sy})`;
+                            turtleShadow.style.opacity = gait.shadowOpacity.toFixed(2);
+                        }
+
+                        if (prevU < STEP_PUSH_END && u >= STEP_PUSH_END && state.curSpeed > 4) {
+                            const stepSign = (Math.floor(state.stepPhase) % 2 === 0) ? 1 : -1;
+                            const footX = state.x + TURTLE_SIZE * 0.5 - state.dir * 4 + stepSign * 4 - 3;
+                            const footY = state.y + TURTLE_SIZE - FOOT_OFFSET - 3;
+                            triggerStepDot(footX, footY);
+                        }
+
                         // Chuyển sang nghỉ chậm rãi khi đã giảm tốc gần dừng hẳn
                         if (state.pendingIdle && state.curSpeed < 2.2) {
                             state.pendingIdle = false;
                             state.curSpeed = 0;
                             state.mode = 'surface-idle';
-                            state.idleTimer = 2.0 + Math.random() * 1.8; // 2.0s - 3.8s nghỉ thư thái
+                            state.idleTimer = 2.0 + Math.random() * 1.5; // 2.0s - 3.5s nghỉ thư thái
                             setPetStateClass('idle');
                         } else if (!state.pendingIdle && state.progress > 0.16 && state.progress < 0.84 && state.curSpeed > 14 && Math.random() < 0.0022) {
                             state.pendingIdle = true;
@@ -1412,14 +1482,39 @@
                         const smoothRate = desiredSpeed < state.curSpeed ? 5.0 : 3.5;
                         state.curSpeed += (desiredSpeed - state.curSpeed) * (1 - Math.exp(-smoothRate * dt));
 
-                        state.stepPhase += dt * ((Math.PI * 2) / 1.2);
-                        const strideVelocity = state.curSpeed * (1 + 0.14 * Math.sin(state.stepPhase));
+                        const speedRatio = state.speed > 0 ? Math.min(1, state.curSpeed / state.speed) : 0;
+                        const cadenceScale = 0.45 + 0.55 * speedRatio;
+                        const prevU = state.stepPhase % 1;
+                        state.stepPhase += (dt / STEP_CYCLE) * cadenceScale;
+                        const u = state.stepPhase % 1;
+                        const amp = Math.min(1, state.curSpeed / 12);
+                        const gait = computeStepGait(u, amp);
+                        const stepSign = (Math.floor(state.stepPhase) % 2 === 0) ? 1 : -1;
+
+                        const strideVelocity = (state.curSpeed / STEP_MEAN_STRIDE) * gait.strideFactor;
                         state.progress += (state.dir * strideVelocity * dt) / coords.length;
 
                         const clamped = Math.max(0, Math.min(1, state.progress));
                         const updated = getSurfaceCoords(state.targetEl, state.edgeType, clamped, state.cachedRect);
                         state.x = updated.x;
                         state.y = updated.y;
+
+                        if (turtleImg) {
+                            const climbLift = -3.0 * gait.lift * amp;
+                            const rockX = stepSign * 2.2 * gait.lift * amp;
+                            const rockTilt = u < STEP_PUSH_END
+                                ? (stepSign * 3.2 * gait.lift * amp)
+                                : (stepSign * -0.8 * (1 - (u - STEP_PUSH_END) / (1 - STEP_PUSH_END)) * amp);
+                            turtleImg.style.transform = `translate3d(${rockX.toFixed(2)}px, ${climbLift.toFixed(2)}px, 0) rotate(${rockTilt.toFixed(2)}deg)`;
+                        }
+
+                        if (prevU < STEP_PUSH_END && u >= STEP_PUSH_END && state.curSpeed > 4) {
+                            const footX = state.edgeType === 'left'
+                                ? (state.x + TURTLE_SIZE - FOOT_OFFSET - 9)
+                                : (state.x + FOOT_OFFSET + 3);
+                            const footY = state.y + TURTLE_SIZE * 0.5 - state.dir * 4 + stepSign * 4 - 2;
+                            triggerStepDot(footX, footY);
+                        }
 
                         if (state.progress >= 1) {
                             state.progress = 1;
@@ -1446,17 +1541,20 @@
                         turtleWrapper.classList.remove('is-curving');
                         pickNextClimbableTarget();
                     } else {
-                        curve.elapsed += dt;
-                        const rawT = Math.min(1, curve.elapsed / curve.duration);
-                        const u = easeInOutCubic(rawT);
-                        const inv = 1 - u;
+                        state.stepPhase += dt / STEP_CYCLE;
+                        const stepU = state.stepPhase % 1;
+                        const gait = computeStepGait(stepU, 1);
 
-                        state.x = inv * inv * curve.sx + 2 * inv * u * curve.cx + u * u * curve.dx;
-                        state.y = inv * inv * curve.sy + 2 * inv * u * curve.cy + u * u * curve.dy;
+                        curve.progress = Math.min(1, curve.progress + (dt / curve.duration) * (gait.strideFactor / STEP_MEAN_STRIDE));
+                        const t = curve.progress;
+                        const inv = 1 - t;
+
+                        state.x = inv * inv * curve.sx + 2 * inv * t * curve.cx + t * t * curve.dx;
+                        state.y = inv * inv * curve.sy + 2 * inv * t * curve.cy + t * t * curve.dy;
 
                         // Vector tiếp tuyến theo đường cong để rùa nghiêng người uyển chuyển
-                        const tx = 2 * inv * (curve.cx - curve.sx) + 2 * u * (curve.dx - curve.cx);
-                        const ty = 2 * inv * (curve.cy - curve.sy) + 2 * u * (curve.dy - curve.cy);
+                        const tx = 2 * inv * (curve.cx - curve.sx) + 2 * t * (curve.dx - curve.cx);
+                        const ty = 2 * inv * (curve.cy - curve.sy) + 2 * t * (curve.dy - curve.cy);
 
                         if (Math.abs(tx) > 1.5) {
                             state.flipX = tx >= 0 ? -1 : 1;
@@ -1471,21 +1569,29 @@
                         targetPitch = Math.max(-52, Math.min(52, targetPitch));
 
                         // Cân bằng lại về 0deg mượt mà khi sắp chạm đích
-                        if (rawT > 0.78) {
-                            const settle = (rawT - 0.78) / 0.22;
+                        if (t > 0.78) {
+                            const settle = (t - 0.78) / 0.22;
                             targetPitch *= (1 - settle);
                         }
 
                         state.angle += (targetPitch - state.angle) * (1 - Math.exp(-7.5 * dt));
                         turtleRotator.style.transform = `rotate(${state.angle.toFixed(2)}deg)`;
 
-                        // Bóng mờ dịu khi lướt và rõ dần khi chạm viền đích
-                        const shadowOp = rawT < 0.15
-                            ? (1 - (rawT / 0.15) * 0.72)
-                            : (rawT > 0.85 ? (0.28 + ((rawT - 0.85) / 0.15) * 0.72) : 0.28);
-                        turtleShadow.style.opacity = shadowOp.toFixed(2);
+                        if (turtleImg) {
+                            turtleImg.style.transform = `translate3d(0, ${gait.bobY.toFixed(2)}px, 0) rotate(${gait.tilt.toFixed(2)}deg)`;
+                        }
 
-                        if (rawT >= 1) {
+                        // Bóng mờ dịu khi lướt và rõ dần khi chạm viền đích, đồng bộ pha bước
+                        const shadowBase = t < 0.15
+                            ? (1 - (t / 0.15) * 0.72)
+                            : (t > 0.85 ? (0.28 + ((t - 0.85) / 0.15) * 0.72) : 0.28);
+                        if (turtleShadow) {
+                            const sy = (0.94 + 0.06 * gait.shadowScaleX).toFixed(3);
+                            turtleShadow.style.transform = `translateX(-50%) scaleX(${gait.shadowScaleX.toFixed(3)}) scaleY(${sy})`;
+                            turtleShadow.style.opacity = (gait.shadowOpacity * shadowBase).toFixed(2);
+                        }
+
+                        if (t >= 1) {
                             state.x = curve.dx;
                             state.y = curve.dy;
                             const doneFn = curve.onDone;
