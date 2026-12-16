@@ -12,6 +12,10 @@
       "HUONG-DAN-DEPLOY.md",
       "zalo-247-google-apps-script.gs",
       "**/.*",
+      "**/.*/**",
+      ".git/**",
+      ".firebase/**",
+      ".vscode/**",
       "**/node_modules/**",
       "functions/**"
     ],

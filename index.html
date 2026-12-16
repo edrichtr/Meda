@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mê Đá - Chữa lành giữa chốn xô bồ</title>
     <link href="logo.jpg" rel="icon" type="image/x-icon">
-    <!-- Phông chữ chữa lành: Lora & Quicksand -->
+    <!-- Phông chữ chữa lành: Lora & Be Vietnam Pro -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
     
     <style>
         :root { 
@@ -25,24 +25,24 @@
             --red: #C44536; 
             
             --font-heading: 'Lora', Georgia, serif;
-            --font-body: 'Quicksand', sans-serif;
+            --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
+        html { scroll-behavior: smooth; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: var(--font-body); background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; overflow-x: hidden; position: relative;}
+        body { font-family: var(--font-body); background-color: var(--bg-color); color: var(--text-main); line-height: 1.65; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: hidden; position: relative;}
         button, input, select, textarea { font-family: inherit; }
         button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        /* --- 1. HIỆU ỨNG MÔI TRƯỜNG (NOISE & LÁ RƠI) --- */
-        .film-grain {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            pointer-events: none; z-index: 9999; opacity: 0.04;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-        }
-        
+        /* --- 1. HIỆU ỨNG MÔI TRƯỜNG (LÁ RƠI CHẬM NHẸ) --- */
         .falling-leaves { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
         .leaf { position: absolute; width: 12px; height: 12px; background-color: rgba(122, 107, 98, 0.3); border-radius: 0 100% 0 100%; animation: falling linear infinite; }
-        @keyframes falling { 0% { transform: translate(0, -10vh) rotate(0deg); opacity: 1; } 100% { transform: translate(150px, 110vh) rotate(360deg); opacity: 0; } }
+        @keyframes falling {
+            0% { transform: translate(0, -10vh) rotate(0deg); opacity: 0; }
+            12% { opacity: 0.55; }
+            85% { opacity: 0.45; }
+            100% { transform: translate(90px, 110vh) rotate(240deg); opacity: 0; }
+        }
 
         /* --- SÓNG BIỂN CUỘN --- */
         .ocean-waves {
@@ -61,12 +61,12 @@
             height: 100%;
         }
         .parallax > use {
-            animation: move-forever 25s cubic-bezier(.55,.5,.45,.5) infinite;
+            animation: move-forever 24s linear infinite;
         }
-        .parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 7s; }
-        .parallax > use:nth-child(2) { animation-delay: -3s; animation-duration: 10s; }
-        .parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 13s; }
-        .parallax > use:nth-child(4) { animation-delay: -5s; animation-duration: 20s; }
+        .parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 18s; }
+        .parallax > use:nth-child(2) { animation-delay: -3s; animation-duration: 24s; }
+        .parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 30s; }
+        .parallax > use:nth-child(4) { animation-delay: -5s; animation-duration: 38s; }
         @keyframes move-forever {
             0% { transform: translate3d(-90px,0,0); }
             100% { transform: translate3d(85px,0,0); }
@@ -78,7 +78,7 @@
             display: flex; justify-content: space-between; align-items: center;
             z-index: 100;
         }
-        .nav-brand { font-family: var(--font-heading); font-size: 1.45rem; font-weight: 600; color: #FFF9EB; letter-spacing: 2px; text-shadow: 0 2px 8px rgba(0,0,0,0.4); display: inline-block; }
+        .nav-brand { font-family: var(--font-heading); font-size: 1.45rem; font-weight: 500; color: #FFF9EB; letter-spacing: 0.08em; text-shadow: 0 2px 8px rgba(0,0,0,0.4); display: inline-block; }
         .nav-links { display: flex; gap: 10px; align-items: center; }
         .nav-link { 
             color: #FFF9EB; text-decoration: none; font-size: 0.88rem; font-weight: 600; 
@@ -91,8 +91,7 @@
         /* --- 3. HERO BANNER - background.png --- */
         .hero-banner {
             position: relative; height: 70vh; min-height: 460px;
-            background-image: url('background.png'); 
-            background-attachment: fixed;
+            background-image: url('background.png');
             background-position: center;
             background-repeat: no-repeat;
             background-size: cover;
@@ -102,7 +101,7 @@
         
         .hero-content { position: relative; z-index: 2; color: #FFF; display: flex; flex-direction: column; align-items: center; padding: 0 1.25rem; }
         .hero-logo { width: 128px; height: 128px; object-fit: cover; border-radius: 50%; border: 4px solid rgba(255, 249, 235, 0.92); margin-bottom: 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.32); background-color: var(--card-bg); }
-        .hero-content h1 { font-family: var(--font-heading); font-size: 3.35rem; font-weight: 600; letter-spacing: 3px; margin-bottom: 10px; color: #FFF9EB; text-shadow: 0 4px 16px rgba(34,22,16,0.45); display: inline-block; padding: 0 8px;}
+        .hero-content h1 { font-family: var(--font-heading); font-size: 3.35rem; font-weight: 500; letter-spacing: 0.06em; margin-bottom: 10px; color: #FFF9EB; text-shadow: 0 4px 16px rgba(34,22,16,0.45); display: inline-block; padding: 0 8px;}
         .hero-content p { font-size: 1.18rem; color: #F2EAE0; font-style: italic; letter-spacing: 0.6px; font-family: var(--font-heading); font-weight: 400; display: inline-block; padding: 0 6px; margin-bottom: 20px; }
         .hero-cta-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -120,8 +119,8 @@
             box-shadow: 0 4px 14px rgba(48, 35, 29, 0.16); position: relative; z-index: 5;
         }
         .event-content { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;}
-        .event-content h3 { color: inherit; font-family: var(--font-body); font-size: 1rem; font-weight: 800; text-transform: uppercase; margin: 0; display: flex; align-items: center; gap: 8px;}
-        .event-badge { background: #FFF; color: var(--accent); padding: 3px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 800; animation: pulseBadge 2s infinite; }
+        .event-content h3 { color: inherit; font-family: var(--font-body); font-size: 1rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px;}
+        .event-badge { background: #FFF; color: var(--accent); padding: 3px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; animation: pulseBadge 2s infinite; }
         @keyframes pulseBadge { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); } 70% { box-shadow: 0 0 0 6px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
         .event-content p { font-size: 0.95rem; font-weight: 500; margin: 0; opacity: 0.95; }
         .event-banner-cta {
@@ -169,11 +168,11 @@
         }
         .ev-offer-pill {
             background: #FFD54F; color: #30231D; padding: 5px 14px;
-            border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+            border-radius: 999px; font-size: 0.78rem; font-weight: 700;
             box-shadow: 0 4px 12px rgba(0,0,0,0.18);
         }
         .ev-main-title {
-            font-family: var(--font-heading); font-size: 2.1rem; font-weight: 700;
+            font-family: var(--font-heading); font-size: 2.1rem; font-weight: 600;
             line-height: 1.28; margin-bottom: 12px; color: #FFF9EB;
         }
         .ev-main-subtitle {
@@ -189,17 +188,17 @@
             padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: 0.2s;
         }
         .ev-voucher-box:hover { background: rgba(0,0,0,0.42); transform: translateY(-1px); }
-        .ev-voucher-code { font-size: 1.05rem; font-weight: 800; color: #FFD54F; letter-spacing: 1.2px; }
+        .ev-voucher-code { font-size: 1.05rem; font-weight: 700; color: #FFD54F; letter-spacing: 1.2px; }
         .ev-voucher-copy-btn {
             background: #FFF; color: var(--primary); padding: 3px 10px;
-            border-radius: 6px; font-size: 0.74rem; font-weight: 800;
+            border-radius: 6px; font-size: 0.74rem; font-weight: 700;
         }
         .ev-countdown-row { display: inline-flex; gap: 8px; align-items: center; }
         .ev-cd-item {
             background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.2);
             border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 58px;
         }
-        .ev-cd-item strong { display: block; font-size: 1.15rem; font-weight: 800; color: #FFD54F; line-height: 1.1; }
+        .ev-cd-item strong { display: block; font-size: 1.15rem; font-weight: 700; color: #FFD54F; line-height: 1.1; }
         .ev-cd-item span { font-size: 0.68rem; text-transform: uppercase; opacity: 0.85; }
 
         .ev-perks-grid {
@@ -228,7 +227,7 @@
             flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
         }
         .ev-featured-header h4 {
-            font-family: var(--font-heading); font-size: 1.08rem; color: #FFE082;
+            font-family: var(--font-heading); font-size: 1.08rem; font-weight: 600; color: #FFE082;
         }
         .ev-featured-grid {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px;
@@ -246,10 +245,10 @@
         }
         .ev-feat-info { flex: 1; min-width: 0; }
         .ev-feat-info strong {
-            display: block; font-family: var(--font-heading); font-size: 0.9rem;
+            display: block; font-family: var(--font-heading); font-size: 0.9rem; font-weight: 600;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .ev-feat-info .ev-feat-price { color: var(--accent); font-weight: 800; font-size: 0.86rem; }
+        .ev-feat-info .ev-feat-price { color: var(--accent); font-weight: 700; font-size: 0.86rem; }
         .ev-feat-btn {
             background: var(--accent); color: #FFF; border: none;
             padding: 7px 11px; border-radius: 8px; font-weight: 700;
@@ -261,7 +260,7 @@
         .ev-cta-btn {
             display: inline-flex; align-items: center; gap: 8px;
             background: #FFFFFF; color: var(--primary);
-            font-weight: 800; font-size: 0.92rem; padding: 12px 24px;
+            font-weight: 700; font-size: 0.92rem; padding: 12px 24px;
             border-radius: 999px; border: none; cursor: pointer;
             margin-top: 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.22);
             transition: all 0.2s ease; text-decoration: none;
@@ -345,21 +344,20 @@
             object-fit: contain;
             pointer-events: none;
             transform-origin: 50% 80%;
-            filter: drop-shadow(0px 6px 8px rgba(0,0,0,0.3));
         }
 
         /* 1. Trạng thái BÒ NGANG (Trên viền chữ, trên logo, trên viền ảnh sản phẩm) */
         #roamingTurtle.state-walk .turtle-img {
-            animation: petWalkWaddle 0.42s cubic-bezier(0.36, 0, 0.66, -0.56) infinite alternate;
+            animation: petWalkWaddle 1.1s ease-in-out infinite alternate;
         }
         /* 2. Trạng thái BÒ XUỐNG / LEO DỌC (Thay vì nhảy, rùa rướn người bò xuống hoặc leo lên) */
         #roamingTurtle.state-climb .turtle-img {
             transform-origin: 50% 50%;
-            animation: petCrawlVertical 0.34s ease-in-out infinite alternate;
+            animation: petCrawlVertical 0.95s ease-in-out infinite alternate;
         }
         /* 3. Trạng thái ĐỨNG NGHỈ NGÓ NGHIÊNG (Idle) */
         #roamingTurtle.state-idle .turtle-img {
-            animation: petIdleBreathe 1.1s ease-in-out infinite alternate;
+            animation: petIdleBreathe 2.2s ease-in-out infinite alternate;
         }
         /* 4. Trạng thái BỊ KÉO CHUỘT (Dragging) */
         #roamingTurtle.state-drag .turtle-img {
@@ -368,27 +366,27 @@
 
         @keyframes petWalkWaddle {
             0% {
-                transform: translateY(0px) rotate(-5deg) scaleX(1.05) scaleY(0.94);
+                transform: translateY(0) rotate(-2deg);
             }
             100% {
-                transform: translateY(-7px) rotate(5deg) scaleX(0.95) scaleY(1.06);
+                transform: translateY(-3px) rotate(2deg);
             }
         }
         /* Hiệu ứng bò xuống / bò lên nhịp nhàng từng bước chân */
         @keyframes petCrawlVertical {
             0% {
-                transform: translateX(-3px) rotate(-6deg) scaleX(1.07) scaleY(0.93);
+                transform: translateX(-1.5px) rotate(-2deg);
             }
             100% {
-                transform: translateX(3px) rotate(6deg) scaleX(0.93) scaleY(1.07);
+                transform: translateX(1.5px) rotate(2deg);
             }
         }
         @keyframes petIdleBreathe {
             0% {
-                transform: translateY(0px) scaleX(1.03) scaleY(0.97);
+                transform: translateY(0) scale(1);
             }
             100% {
-                transform: translateY(-3px) scaleX(0.98) scaleY(1.03);
+                transform: translateY(-2px) scale(1.015);
             }
         }
         @keyframes petStruggle {
@@ -456,7 +454,7 @@
         /* --- 6. MAIN CONTAINER & PRODUCT GRID --- */
         .container { max-width: 1300px; margin: 4rem auto 5rem; padding: 0 1.5rem; position: relative; z-index: 2;}
         .section-header { text-align: center; margin-bottom: 3rem; }
-        .menu-title { font-family: var(--font-heading); font-size: 2.5rem; color: var(--primary); display: inline-block; position: relative; padding-bottom: 10px; }
+        .menu-title { font-family: var(--font-heading); font-size: 2.45rem; font-weight: 500; color: var(--primary); display: inline-block; position: relative; padding-bottom: 10px; letter-spacing: 0.02em; }
         .menu-title::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 80px; height: 3px; background-color: var(--accent); border-radius: 2px; }
         
         .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2rem; }
@@ -489,13 +487,13 @@
         .cart-sidebar { position: fixed; top: 0; right: -450px; width: 420px; max-width: 100%; height: 100vh; background: var(--bg-color); z-index: 10001; box-shadow: -5px 0 25px rgba(0,0,0,0.15); transition: right 0.3s ease-in-out; display: flex; flex-direction: column; }
         .cart-sidebar.open { right: 0; }
         .cart-header { padding: 1.5rem; background: #FFF; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
-        .cart-header h3 { font-family: var(--font-heading); color: var(--primary); font-size: 1.3rem; margin: 0;}
+        .cart-header h3 { font-family: var(--font-heading); font-weight: 600; color: var(--primary); font-size: 1.3rem; margin: 0;}
         .close-cart-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
         .cart-body { padding: 1.25rem; flex-grow: 1; overflow-y: auto; }
         .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0.9rem 1rem; background: #FFF; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); transition: border-color 0.2s, background 0.2s; }
         .cart-item.over-stock { border-color: var(--red); background: #FFF5F5; }
         .cart-item-info { flex: 1; min-width: 0; }
-        .cart-item-info h4 { font-size: 0.98rem; color: var(--primary); font-family: var(--font-heading); margin-bottom: 3px; }
+        .cart-item-info h4 { font-size: 0.98rem; font-weight: 600; color: var(--primary); font-family: var(--font-heading); margin-bottom: 3px; }
         .cart-item-info span { font-size: 0.88rem; color: var(--accent); font-weight: 600; display: block; }
         .cart-item-stock-hint { font-size: 0.75rem; font-weight: 600; margin-top: 3px; color: var(--text-muted); }
         .cart-item-stock-hint.warn { color: var(--red); }
@@ -562,13 +560,16 @@
             .ev-main-title { font-size: 1.55rem; }
         }
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
 </head>
 <body>
-    <!-- HIỆU ỨNG MÔI TRƯỜNG: Noise Film & Lá Rơi / Hiệu Ứng Mùa -->
-    <div class="film-grain"></div>
+    <!-- HIỆU ỨNG MÔI TRƯỜNG: Lá Rơi / Hiệu Ứng Mùa -->
     <div class="falling-leaves" id="leavesContainer"></div>
 
     <!-- 1. Thanh điều hướng -->
@@ -669,8 +670,8 @@
             <button type="button" class="event-popup-close" onclick="window.closeEventPopup()">✕</button>
             <img id="evPopImgRender" src="" alt="Sự kiện Mê Đá" style="display:none; width:100%; max-height:210px; object-fit:cover;">
             <div style="padding: 1.75rem 1.5rem;">
-                <span id="evPopBadgeRender" style="display:inline-block; background:#FFF3E0; color:var(--accent); font-weight:800; font-size:0.76rem; padding:4px 12px; border-radius:99px; margin-bottom:10px;">🎁 QUÀ TẶNG TỪ MÊ ĐÁ</span>
-                <h3 id="evPopTitleRender" style="font-family:var(--font-heading); font-size:1.4rem; color:var(--primary); margin-bottom:8px;">Chào mừng bạn đến với Mê Đá!</h3>
+                <span id="evPopBadgeRender" style="display:inline-block; background:#FFF3E0; color:var(--accent); font-weight:700; font-size:0.76rem; padding:4px 12px; border-radius:99px; margin-bottom:10px;">🎁 QUÀ TẶNG TỪ MÊ ĐÁ</span>
+                <h3 id="evPopTitleRender" style="font-family:var(--font-heading); font-weight:600; font-size:1.4rem; color:var(--primary); margin-bottom:8px;">Chào mừng bạn đến với Mê Đá!</h3>
                 <p id="evPopContentRender" style="font-size:0.92rem; color:var(--text-muted); margin-bottom:16px; line-height:1.55;"></p>
                 <div id="evPopVoucherWrap" style="display:none; background:#FAF6F1; border:1.5px dashed var(--accent); padding:9px 14px; border-radius:10px; margin-bottom:16px; cursor:pointer;" onclick="window.copyEventPromoCode()">
                     <span style="font-size:0.82rem; color:var(--text-muted);">Mã ưu đãi (Bấm để lưu): </span>
@@ -807,15 +808,19 @@
 
     <!-- SCRIPT TẠO LÁ RƠI & RÙA BÒ TRÊN VIỀN CHỮ, LOGO, KHUNG ẢNH -->
     <script>
-        // 1. Tạo lá rơi
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // 1. Tạo lá rơi chậm nhẹ
         const leavesContainer = document.getElementById('leavesContainer');
-        for (let i = 0; i < 20; i++) {
-            let leaf = document.createElement('div');
-            leaf.className = 'leaf';
-            leaf.style.left = Math.random() * 100 + 'vw';
-            leaf.style.animationDuration = (Math.random() * 8 + 6) + 's';
-            leaf.style.animationDelay = Math.random() * 5 + 's';
-            leavesContainer.appendChild(leaf);
+        if (leavesContainer && !prefersReducedMotion) {
+            for (let i = 0; i < 10; i++) {
+                let leaf = document.createElement('div');
+                leaf.className = 'leaf';
+                leaf.style.left = Math.random() * 100 + 'vw';
+                leaf.style.animationDuration = (15 + Math.random() * 9) + 's';
+                leaf.style.animationDelay = Math.random() * 8 + 's';
+                leavesContainer.appendChild(leaf);
+            }
         }
 
         // 2. HỆ THỐNG RÙA BÒ TRÊN TẤT CẢ CÁC VIỀN CHỮ, LOGO, KHUNG SẢN PHẨM
@@ -860,6 +865,7 @@
         }
 
         function spawnParticle(pageX, pageY, symbol = "🐾") {
+            if (prefersReducedMotion) return;
             const p = document.createElement('div');
             p.className = 'pet-particle';
             p.textContent = symbol;
@@ -964,12 +970,12 @@
         }
 
         // Tính tọa độ (x, y) trên viền của phần tử bất kỳ (viền chữ, logo, khung ảnh...)
-        function getSurfaceCoords(el, edgeType, progress) {
-            const rect = getElementDocRect(el);
+        function getSurfaceCoords(el, edgeType, progress, rect = null) {
+            const box = rect || getElementDocRect(el);
             if (edgeType === 'top' || edgeType === 'bottom') {
-                const surfaceY = (edgeType === 'bottom') ? rect.bottom : rect.top;
-                const minX = rect.left - TURTLE_SIZE * 0.35;
-                const maxX = rect.right - TURTLE_SIZE * 0.65;
+                const surfaceY = (edgeType === 'bottom') ? box.bottom : box.top;
+                const minX = box.left - TURTLE_SIZE * 0.35;
+                const maxX = box.right - TURTLE_SIZE * 0.65;
                 const span = Math.max(20, maxX - minX);
                 return {
                     x: minX + progress * span,
@@ -978,12 +984,12 @@
                 };
             } else {
                 // edgeType === 'left' hoặc 'right' (bò dọc theo viền bên của logo, khung chữ, khung sản phẩm)
-                const minY = rect.top - TURTLE_SIZE * 0.45;
-                const maxY = rect.bottom - TURTLE_SIZE * 0.65;
+                const minY = box.top - TURTLE_SIZE * 0.45;
+                const maxY = box.bottom - TURTLE_SIZE * 0.65;
                 const span = Math.max(24, maxY - minY);
                 const xPos = (edgeType === 'left')
-                    ? (rect.left - TURTLE_SIZE + FOOT_OFFSET + 6)
-                    : (rect.right - FOOT_OFFSET - 6);
+                    ? (box.left - TURTLE_SIZE + FOOT_OFFSET + 6)
+                    : (box.right - FOOT_OFFSET - 6);
                 return {
                     x: xPos,
                     y: minY + progress * span,
@@ -995,11 +1001,12 @@
         let state = {
             mode: 'surface-horizontal',
             targetEl: null,
+            cachedRect: null,
             targetKind: 'logo',
             edgeType: 'top',     // 'top' | 'bottom' | 'left' | 'right'
             progress: 0.2,
             dir: 1,
-            speed: 55,
+            speed: 26,
             idleTimer: 0,
             x: 200,
             y: 120,
@@ -1010,7 +1017,6 @@
         let isDragging = false;
         let dragOffsetX = 0;
         let dragOffsetY = 0;
-        let particleTimer = 0;
 
         // Tạo lộ trình BÒ XUỐNG / BÒ DI CHUYỂN (không nhảy) từ vị trí hiện tại (state.x, state.y) tới điểm đích (destX, destY)
         function startCrawlPathTo(destX, destY, onDone) {
@@ -1127,11 +1133,12 @@
 
         function attachToElement(el, kind, edgeType, progress, dir) {
             state.targetEl = el;
+            state.cachedRect = getElementDocRect(el);
             state.targetKind = kind || 'text';
             state.edgeType = edgeType;
             state.progress = progress;
             state.dir = dir;
-            state.speed = (edgeType === 'left' || edgeType === 'right') ? 48 : 58;
+            state.speed = (edgeType === 'left' || edgeType === 'right') ? 22 : 26;
 
             if (edgeType === 'left' || edgeType === 'right') {
                 state.mode = 'surface-vertical';
@@ -1148,14 +1155,46 @@
             }
         }
 
+        // Làm mới tọa độ cache của phần tử đang bám khi resize (có debounce, tránh thrashing)
+        let resizeRectTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeRectTimer);
+            resizeRectTimer = setTimeout(() => {
+                if (state.targetEl && document.body.contains(state.targetEl)) {
+                    state.cachedRect = getElementDocRect(state.targetEl);
+                    const coords = getSurfaceCoords(state.targetEl, state.edgeType, state.progress, state.cachedRect);
+                    state.x = coords.x;
+                    state.y = coords.y;
+                    turtleWrapper.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
+                }
+            }, 150);
+        }, { passive: true });
+
         // Khởi tạo: Đặt rùa bắt đầu ngay trên đỉnh Logo Mê Đá (.hero-logo) hoặc tiêu đề H1
         function initTurtleOnPage() {
             const logoEl = document.querySelector('.hero-logo') || document.querySelector('.hero-content h1');
+            if (prefersReducedMotion) {
+                if (logoEl) {
+                    state.targetEl = logoEl;
+                    state.cachedRect = getElementDocRect(logoEl);
+                    state.targetKind = 'logo';
+                    state.edgeType = 'top';
+                    state.progress = 0.5;
+                    state.mode = 'surface-idle';
+                    const coords = getSurfaceCoords(logoEl, 'top', 0.5, state.cachedRect);
+                    state.x = coords.x;
+                    state.y = coords.y;
+                }
+                setPetStateClass('idle');
+                setTurtlePose('horizontal', 1);
+                turtleWrapper.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
+                return;
+            }
             if (logoEl) {
-                const coords = getSurfaceCoords(logoEl, 'top', 0.2);
+                attachToElement(logoEl, 'logo', 'top', 0.2, 1);
+                const coords = getSurfaceCoords(logoEl, 'top', 0.2, state.cachedRect);
                 state.x = coords.x;
                 state.y = coords.y;
-                attachToElement(logoEl, 'logo', 'top', 0.2, 1);
                 sayQuote("Trẫm đang dạo trên Logo Mê Đá đây~ 🐢", 3000);
             } else {
                 pickNextClimbableTarget();
@@ -1168,6 +1207,7 @@
         let lastTime = performance.now();
 
         function animateTurtle(now) {
+            if (prefersReducedMotion) return;
             const dt = Math.min((now - lastTime) / 1000, 0.1);
             lastTime = now;
 
@@ -1177,11 +1217,12 @@
                     if (!state.targetEl || !document.body.contains(state.targetEl)) {
                         pickNextClimbableTarget();
                     } else {
-                        const coords = getSurfaceCoords(state.targetEl, state.edgeType, state.progress);
+                        if (!state.cachedRect) state.cachedRect = getElementDocRect(state.targetEl);
+                        const coords = getSurfaceCoords(state.targetEl, state.edgeType, state.progress, state.cachedRect);
                         state.progress += (state.dir * state.speed * dt) / coords.length;
 
                         const clamped = Math.max(0, Math.min(1, state.progress));
-                        const updated = getSurfaceCoords(state.targetEl, state.edgeType, clamped);
+                        const updated = getSurfaceCoords(state.targetEl, state.edgeType, clamped, state.cachedRect);
                         state.x = updated.x;
                         state.y = updated.y;
 
@@ -1195,7 +1236,7 @@
                             const reachedRight = state.progress >= 1;
                             state.progress = reachedRight ? 1 : 0;
 
-                            const rect = getElementDocRect(state.targetEl);
+                            const rect = state.cachedRect;
                             const rand = Math.random();
 
                             // Nếu phần tử đủ cao (như Logo, Khung sản phẩm, Tiêu đề lớn) và đang ở viền trên ('top') -> BÒ XUỐNG theo cạnh dọc của chính phần tử đó!
@@ -1221,19 +1262,14 @@
                     if (!state.targetEl || !document.body.contains(state.targetEl)) {
                         pickNextClimbableTarget();
                     } else {
-                        const coords = getSurfaceCoords(state.targetEl, state.edgeType, state.progress);
+                        if (!state.cachedRect) state.cachedRect = getElementDocRect(state.targetEl);
+                        const coords = getSurfaceCoords(state.targetEl, state.edgeType, state.progress, state.cachedRect);
                         state.progress += (state.dir * state.speed * dt) / coords.length;
 
                         const clamped = Math.max(0, Math.min(1, state.progress));
-                        const updated = getSurfaceCoords(state.targetEl, state.edgeType, clamped);
+                        const updated = getSurfaceCoords(state.targetEl, state.edgeType, clamped, state.cachedRect);
                         state.x = updated.x;
                         state.y = updated.y;
-
-                        particleTimer += dt;
-                        if (particleTimer > 0.4) {
-                            particleTimer = 0;
-                            spawnParticle(state.x, state.y, "🐾");
-                        }
 
                         // Khi BÒ XUỐNG tới đáy phần tử (progress >= 1)
                         if (state.progress >= 1) {
@@ -1271,13 +1307,7 @@
                         const dx = wp.x - state.x;
                         const dy = wp.y - state.y;
                         const dist = Math.hypot(dx, dy);
-                        const crawlSpeed = 68;
-
-                        particleTimer += dt;
-                        if (particleTimer > 0.42) {
-                            particleTimer = 0;
-                            spawnParticle(state.x, state.y, "🐾");
-                        }
+                        const crawlSpeed = 32;
 
                         if (dist <= crawlSpeed * dt + 2) {
                             state.x = wp.x;
@@ -1298,7 +1328,8 @@
                     if (!state.targetEl || !document.body.contains(state.targetEl)) {
                         pickNextClimbableTarget();
                     } else {
-                        const updated = getSurfaceCoords(state.targetEl, state.edgeType, state.progress);
+                        if (!state.cachedRect) state.cachedRect = getElementDocRect(state.targetEl);
+                        const updated = getSurfaceCoords(state.targetEl, state.edgeType, state.progress, state.cachedRect);
                         state.x = updated.x;
                         state.y = updated.y;
                         state.idleTimer -= dt;
@@ -1316,7 +1347,9 @@
             requestAnimationFrame(animateTurtle);
         }
 
-        requestAnimationFrame(animateTurtle);
+        if (!prefersReducedMotion) {
+            requestAnimationFrame(animateTurtle);
+        }
 
         // KÉO THẢ RÙA BẰNG CHUỘT: Thả rùa gần chữ, logo hay khung ảnh nào, rùa sẽ bò bám vào chỗ đó!
         turtleWrapper.addEventListener('pointerdown', (e) => {
@@ -1328,6 +1361,7 @@
             dragOffsetX = (e.clientX + scrollX) - state.x;
             dragOffsetY = (e.clientY + scrollY) - state.y;
             turtleWrapper.setPointerCapture(e.pointerId);
+            spawnParticle(state.x, state.y, "🐾");
             sayQuote("Thả trẫm raaaa....! 🐢", 2800);
         });
 
@@ -1367,9 +1401,23 @@
                 });
 
                 const dest = getSurfaceCoords(bestItem.el, 'top', 0.5);
-                startCrawlPathTo(dest.x, dest.y, () => {
-                    attachToElement(bestItem.el, bestItem.kind, 'top', 0.5, 1);
-                });
+                if (prefersReducedMotion) {
+                    state.targetEl = bestItem.el;
+                    state.cachedRect = getElementDocRect(bestItem.el);
+                    state.targetKind = bestItem.kind;
+                    state.edgeType = 'top';
+                    state.progress = 0.5;
+                    state.mode = 'surface-idle';
+                    state.x = dest.x;
+                    state.y = dest.y;
+                    setPetStateClass('idle');
+                    setTurtlePose('horizontal', 1);
+                    turtleWrapper.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
+                } else {
+                    startCrawlPathTo(dest.x, dest.y, () => {
+                        attachToElement(bestItem.el, bestItem.kind, 'top', 0.5, 1);
+                    });
+                }
             }
         });
     </script>
@@ -1513,6 +1561,10 @@
             if (!container) return;
             container.innerHTML = '';
 
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                return;
+            }
+
             const symbolMap = {
                 sakura: ['🌸', '🌺', '💮'],
                 snow: ['❄️', '❅', '❆'],
@@ -1521,7 +1573,7 @@
             };
             const symbols = symbolMap[effectType];
 
-            for (let i = 0; i < 20; i++) {
+            for (let i = 0; i < 10; i++) {
                 const el = document.createElement('div');
                 if (!symbols) {
                     el.className = 'leaf';
@@ -1530,8 +1582,8 @@
                     el.textContent = symbols[i % symbols.length];
                 }
                 el.style.left = Math.random() * 100 + 'vw';
-                el.style.animationDuration = (Math.random() * 8 + 6) + 's';
-                el.style.animationDelay = Math.random() * 5 + 's';
+                el.style.animationDuration = (15 + Math.random() * 9) + 's';
+                el.style.animationDelay = Math.random() * 8 + 's';
                 container.appendChild(el);
             }
         }
