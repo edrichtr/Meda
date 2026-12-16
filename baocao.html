@@ -3,119 +3,738 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Báo Cáo Chi Tiết - Mê Đá</title>
-    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Báo Cáo &amp; Thống Kê - Mê Đá</title>
+    <link href="logo.jpg" rel="icon" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
-        :root { --bg-color: #FBF6EE; --card-bg: #FFFDF9; --primary: #3D2B1F; --accent: #C85A32; --border: #E8DFC8; --green: #2E7D32; --red: #C62828; --blue: #1565C0; --amber: #EF6C00; --zalo: #0068FF; }
+        :root {
+            --bg-color: #F6F2EB;
+            --card-bg: #FFFFFF;
+            --surface-soft: #FBF8F3;
+            --primary: #362822;
+            --primary-light: #523E35;
+            --accent: #C4633E;
+            --accent-hover: #A94F2E;
+            --sage: #4F7760;
+            --sage-hover: #3F614D;
+            --sage-soft: #EEF4F0;
+            --border: #E8DFD2;
+            --text-main: #362822;
+            --text-muted: #6F5E55;
+            --green: #4F7760;
+            --red: #C44536;
+            --blue: #235D8C;
+            --amber: #C96A1B;
+            --zalo: #0068FF;
+            --shadow-sm: 0 2px 10px rgba(54, 40, 34, 0.05);
+            --shadow-md: 0 10px 28px rgba(54, 40, 34, 0.08);
+            --radius: 16px;
+            --font-heading: 'Lora', Georgia, serif;
+            --font-body: 'Quicksand', sans-serif;
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-color); color: #2B1E16; padding-bottom: 3rem; }
-        header { background-color: var(--primary); color: #FAF4EB; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { font-family: 'Merriweather', serif; font-size: 1.5rem; }
-        .btn-header { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: 0.9rem;}
-        .main-content { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
-        .filter-box { background: var(--card-bg); padding: 1rem 1.5rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;}
-        .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .filter-group label { font-weight: 600; font-size: 0.9rem; color: var(--primary); }
-        .filter-group input, .filter-group select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
-        .btn-action { padding: 8px 16px; background-color: var(--accent); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s;}
-        .btn-export { background-color: var(--blue); }
-        .btn-zalo { background-color: var(--zalo); }
-        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
-        .stat-card { background: var(--card-bg); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); text-align: center; }
-        .stat-card h4 { font-size: 0.95rem; color: #666; margin-bottom: 10px; font-weight: 600; }
-        .stat-card .value { font-size: 2rem; font-weight: 700; font-family: 'Merriweather', serif; }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
-        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
-        .card h3 { font-family: 'Merriweather', serif; color: var(--primary); margin-bottom: 1rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
-        table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
-        th { background-color: #FAF5ED; color: var(--primary); font-weight: 700;}
-        .rank-badge { display: inline-block; width: 24px; height: 24px; text-align: center; line-height: 24px; border-radius: 50%; background: #e0e0e0; font-weight: bold; font-size: 0.8rem;}
-        .rank-1 { background: #FFD700; color: #855A00; } .rank-2 { background: #E0E0E0; color: #4F4F4F; } .rank-3 { background: #CD7F32; color: #5C3A21; }
-        .excel-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.85rem; }
-        .excel-table th, .excel-table td { border: 1px solid #dcdcdc; padding: 8px 10px; }
-        .excel-table th { background-color: #f1f3f4; text-align: center; text-transform: uppercase; font-size: 0.8rem;}
-        .chart-container { position: relative; height: 300px; width: 100%; }
-        #errorMsg { display: none; background: #FFEBEE; color: var(--red); padding: 1rem; border-radius: 8px; text-align: center; margin-bottom: 1rem; }
-        .pdf-mode { padding: 20px !important; background: white !important; }
-        .pdf-mode .filter-box { display: none !important; }
-        .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 9999; justify-content: center; align-items: center; font-weight: bold; color: var(--accent); font-size: 1.2rem;}
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.55;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* --- BỐ CỤC CHÍNH: NỘI DUNG TRÁI + MENU BÁO CÁO BÊN PHẢI --- */
+        .report-layout {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+            align-items: flex-start;
+        }
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 1.75rem 2rem 3.5rem;
+        }
+        .sidebar {
+            width: 272px;
+            background: var(--card-bg);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.35rem 1rem;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: -4px 0 24px rgba(54, 40, 34, 0.04);
+            z-index: 300;
+        }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(54, 40, 34, 0.48);
+            backdrop-filter: blur(2px);
+            z-index: 290;
+        }
+        .sidebar-backdrop.open { display: block; }
+
+        /* --- TIÊU ĐỀ TRANG TĨNH --- */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .page-title-wrap h1 {
+            font-family: var(--font-heading);
+            font-size: 1.65rem;
+            font-weight: 600;
+            color: var(--primary);
+            line-height: 1.25;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .page-title-wrap p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .page-header-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .cloud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-body);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: var(--sage-soft);
+            border: 1px solid #C6DEC9;
+            color: var(--sage);
+            padding: 4px 11px;
+            border-radius: 999px;
+        }
+        .cloud-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--sage);
+        }
+        .mobile-drawer-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 42px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* --- SIDEBAR BÊN PHẢI --- */
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0.15rem 0.45rem 1rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
+        }
+        .sidebar-brand-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+        .sidebar-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            object-fit: cover;
+            background: var(--primary);
+            color: #FAF4EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            border: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+        .sidebar-close-btn {
+            display: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .sidebar-group-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--text-muted);
+            padding: 0.45rem 0.7rem 0.35rem;
+        }
+        .sidebar-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 1rem;
+        }
+        .sidebar-menu a,
+        .sidebar-menu button.nav-item-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            min-height: 42px;
+            border-radius: 12px;
+            color: var(--primary);
+            background: transparent;
+            border: none;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.18s, color 0.18s, border-color 0.18s;
+            text-align: left;
+        }
+        .sidebar-menu a .nav-label,
+        .sidebar-menu button.nav-item-btn .nav-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .sidebar-menu svg { flex-shrink: 0; opacity: 0.85; }
+        .sidebar-menu a:hover,
+        .sidebar-menu button.nav-item-btn:hover {
+            background: var(--surface-soft);
+            color: var(--accent);
+        }
+        .sidebar-menu button.nav-item-btn.action-zalo {
+            background: #EEF5FF;
+            color: var(--zalo);
+            border: 1px solid #C4DCF8;
+            font-weight: 700;
+        }
+        .sidebar-menu button.nav-item-btn.action-zalo:hover {
+            background: var(--zalo);
+            color: #FFFFFF;
+            border-color: var(--zalo);
+        }
+        .sidebar-menu button.nav-item-btn.action-pdf {
+            background: #FBF0EA;
+            color: var(--accent);
+            border: 1px solid #F2D3C4;
+            font-weight: 700;
+        }
+        .sidebar-menu button.nav-item-btn.action-pdf:hover {
+            background: var(--accent);
+            color: #FFFFFF;
+            border-color: var(--accent);
+        }
+        .sidebar-footer {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .btn-outline {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #FFFFFF;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+        }
+        .btn-outline:hover {
+            background: var(--surface-soft);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* --- BỘ LỌC & THẺ SỐ LIỆU --- */
+        .filter-box {
+            background: var(--card-bg);
+            padding: 1rem 1.35rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-group label {
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: var(--primary);
+        }
+        .filter-group input,
+        .filter-group select {
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface-soft);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .btn-action {
+            padding: 9px 16px;
+            min-height: 40px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-action:hover { background-color: var(--accent-hover); transform: translateY(-1px); }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+            gap: 1.15rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1.35rem 1.25rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+        }
+        .stat-card h4 {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .stat-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            font-family: var(--font-heading);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.4rem;
+            margin-bottom: 1.4rem;
+        }
+        @media (max-width: 1120px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.45rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .card h3 {
+            font-family: var(--font-heading);
+            font-weight: 600;
+            font-size: 1.12rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            border-bottom: 1.5px solid var(--surface-soft);
+            padding-bottom: 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #FFFFFF;
+        }
+        th, td {
+            text-align: left;
+            padding: 11px 12px;
+            border-bottom: 1px solid #F0EAE0;
+            font-size: 0.92rem;
+        }
+        th {
+            background-color: var(--surface-soft);
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        tbody tr:hover { background-color: #FCF9F4; }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .rank-badge {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            text-align: center;
+            line-height: 24px;
+            border-radius: 50%;
+            background: #EFE8DD;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+        .rank-1 { background: #FFD700; color: #855A00; }
+        .rank-2 { background: #E0E0E0; color: #4F4F4F; }
+        .rank-3 { background: #CD7F32; color: #FFF8F0; }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .excel-table th, .excel-table td {
+            border: 1px solid #E3DACD;
+            padding: 8px 10px;
+        }
+        .excel-table th {
+            background-color: var(--surface-soft);
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        #errorMsg {
+            display: none;
+            background: #FDF1F0;
+            border: 1px solid #F1B9B3;
+            color: var(--red);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+        }
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(246, 242, 235, 0.84);
+            backdrop-filter: blur(3px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 1.05rem;
+        }
+
+        /* --- CHẾ ĐỘ XUẤT PDF / IN: ẨN HOÀN TOÀN SIDEBAR & BỘ LỌC --- */
+        .pdf-mode {
+            padding: 20px !important;
+            background: #FFFFFF !important;
+        }
+        .pdf-mode .sidebar,
+        .pdf-mode .sidebar-backdrop,
+        .pdf-mode .page-header,
+        .pdf-mode .filter-box,
+        .pdf-mode .mobile-drawer-btn {
+            display: none !important;
+        }
+        .pdf-mode .main-content {
+            padding: 0 !important;
+            width: 100% !important;
+        }
+        @media print {
+            .sidebar, .sidebar-backdrop, .filter-box, .mobile-drawer-btn { display: none !important; }
+            .main-content { padding: 0 !important; }
+        }
+
+        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN PHẢI TRÊN MOBILE --- */
+        @media (max-width: 960px) {
+            .main-content { padding: 1.15rem 1rem 2.5rem; }
+            .mobile-drawer-btn { display: inline-flex; }
+            .sidebar {
+                position: fixed;
+                top: 0;
+                right: 0;
+                height: 100vh;
+                width: 280px;
+                max-width: 85vw;
+                transform: translateX(100%);
+                transition: transform 0.25s ease;
+                z-index: 1100;
+                box-shadow: -8px 0 32px rgba(0, 0, 0, 0.18);
+            }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body>
-    <div id="globalLoader" class="loading-overlay">⏳ Đang tải dữ liệu từ Đám mây...</div>
+    <div id="globalLoader" class="loading-overlay">Đang tải dữ liệu báo cáo từ Đám mây...</div>
 
-    <header>
-        <h1>📊 Báo Cáo & Thống Kê <span style="font-size: 0.8rem; background: var(--green); padding: 2px 6px; border-radius: 8px; color: white;">CLOUD</span></h1>
-        <div style="display: flex; gap: 10px;">
-            <a href="donhang.html" class="btn-header">👨‍🍳 Quầy Bếp</a>
-            <a href="admin.html" class="btn-header">⬅ Trở về Quản Trị</a>
-        </div>
-    </header>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="window.toggleMobileSidebar(false)"></div>
 
-    <div class="main-content">
-        <div id="errorMsg">Chưa có dữ liệu đơn hàng nào được ghi nhận.</div>
-
-        <div class="filter-box">
-            <div class="filter-group">
-                <label>Lọc Báo Cáo Theo:</label>
-                <select id="filterType" onchange="window.toggleFilterInputs()">
-                    <option value="all">Toàn bộ thời gian</option>
-                    <option value="day">Theo Ngày</option>
-                    <option value="month">Theo Tháng</option>
-                    <option value="year">Theo Năm</option>
-                </select>
-                <input type="date" id="filterDay" style="display:none;">
-                <input type="month" id="filterMonth" style="display:none;">
-                <select id="filterYear" style="display:none;">
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                </select>
-                <button class="btn-action" onclick="window.processReport()">Lọc Dữ Liệu</button>
-            </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button class="btn-action btn-zalo" onclick="window.pushCurrentReportToZalo()">💬 Đẩy Báo Cáo Này Về Zalo</button>
-                <button class="btn-action btn-export" onclick="window.exportToPDF()">📥 Xuất Báo Cáo PDF</button>
-            </div>
-        </div>
-
-        <div id="reportContent">
-            <h2 id="reportTitle" style="text-align: center; color: var(--primary); margin-bottom: 1.5rem; font-family: 'Merriweather', serif; display: none;">BÁO CÁO HOẠT ĐỘNG KINH DOANH</h2>
-            
-            <div class="summary-grid">
-                <div class="stat-card" style="border-bottom: 4px solid var(--blue);"><h4>Doanh Thu</h4><div class="value" id="valRevenue" style="color: var(--blue);">0 đ</div></div>
-                <div class="stat-card" style="border-bottom: 4px solid var(--amber);"><h4>Chi Phí (Chung)</h4><div class="value" id="valCosts" style="color: var(--amber);">0 đ</div></div>
-                <div class="stat-card" id="profitCard" style="border-bottom: 4px solid var(--green);"><h4>Lợi Nhuận Ròng</h4><div class="value" id="valProfit" style="color: var(--green);">0 đ</div></div>
-                <div class="stat-card" style="border-bottom: 4px solid var(--primary);"><h4>Tổng Số Ly Bán</h4><div class="value" id="valTotalCups" style="color: var(--primary);">0</div></div>
-            </div>
-
-            <div class="grid-2">
-                <div class="card"><h3>Cơ Cấu Tài Chính</h3><div class="chart-container"><canvas id="financeChart"></canvas></div></div>
-                <div class="card"><h3>Top 5 Món Bán Chạy</h3><div class="chart-container"><canvas id="salesChart"></canvas></div></div>
-            </div>
-
-            <div class="card">
-                <h3>Chi Tiết Sản Phẩm Tiêu Thụ</h3>
-                <table>
-                    <thead><tr><th style="width: 60px; text-align: center;">Top</th><th>Tên Sản Phẩm</th><th style="text-align: right;">Đã Bán</th><th style="text-align: right;">Doanh Thu Mang Lại</th></tr></thead>
-                    <tbody id="salesTableBody"></tbody>
-                </table>
-            </div>
-
-            <div class="card" style="margin-top: 1.5rem;">
-                <h3>Dữ Liệu Bán Hàng Chi Tiết <span style="font-size: 0.75rem; font-weight: normal; color: #555; background: #eee; padding: 4px 8px; border-radius: 4px;">Dạng Bảng Kê (Excel)</span></h3>
-                <div style="overflow-x: auto;">
-                    <table class="excel-table">
-                        <thead><tr><th style="width: 50px;">STT</th><th>Ngày HĐ</th><th>Tên Sản Phẩm</th><th style="text-align: right;">SL</th><th style="text-align: right;">Đơn Giá</th><th style="text-align: right;">Doanh Thu</th></tr></thead>
-                        <tbody id="detailTableBody"></tbody>
-                    </table>
+    <div class="report-layout">
+        <!-- NỘI DUNG BÁO CÁO BÊN TRÁI -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title-wrap">
+                    <h1>
+                        <span>Báo Cáo &amp; Thống Kê</span>
+                        <span class="cloud-pill"><span class="cloud-dot"></span> CLOUD</span>
+                    </h1>
+                    <p>Phân tích doanh thu, chi phí, lợi nhuận ròng và sản phẩm bán chạy theo kỳ</p>
+                </div>
+                <div class="page-header-meta">
+                    <button type="button" class="mobile-drawer-btn" id="mobileMenuBtn" onclick="window.toggleMobileSidebar(true)" aria-label="Mở menu báo cáo">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                        <span>Menu</span>
+                    </button>
                 </div>
             </div>
-        </div>
+
+            <div id="errorMsg">Chưa có dữ liệu đơn hàng nào được ghi nhận.</div>
+
+            <div class="filter-box">
+                <div class="filter-group">
+                    <label for="filterType">Lọc Báo Cáo Theo:</label>
+                    <select id="filterType" onchange="window.toggleFilterInputs()">
+                        <option value="all">Toàn bộ thời gian</option>
+                        <option value="day">Theo Ngày</option>
+                        <option value="month">Theo Tháng</option>
+                        <option value="year">Theo Năm</option>
+                    </select>
+                    <input type="date" id="filterDay" style="display:none;">
+                    <input type="month" id="filterMonth" style="display:none;">
+                    <select id="filterYear" style="display:none;">
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                    </select>
+                    <button type="button" class="btn-action" onclick="window.processReport()">Lọc Dữ Liệu</button>
+                </div>
+            </div>
+
+            <div id="reportContent">
+                <h2 id="reportTitle" style="text-align: center; color: var(--primary); margin-bottom: 1.5rem; font-family: var(--font-heading); display: none;">BÁO CÁO HOẠT ĐỘNG KINH DOANH</h2>
+
+                <div class="summary-grid">
+                    <div class="stat-card" style="border-bottom: 4px solid var(--blue);">
+                        <h4>Doanh Thu</h4>
+                        <div class="value" id="valRevenue" style="color: var(--blue);">0 đ</div>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid var(--amber);">
+                        <h4>Chi Phí (Chung)</h4>
+                        <div class="value" id="valCosts" style="color: var(--amber);">0 đ</div>
+                    </div>
+                    <div class="stat-card" id="profitCard" style="border-bottom: 4px solid var(--green);">
+                        <h4>Lợi Nhuận Ròng</h4>
+                        <div class="value" id="valProfit" style="color: var(--green);">0 đ</div>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid var(--primary);">
+                        <h4>Tổng Số Ly Bán</h4>
+                        <div class="value" id="valTotalCups" style="color: var(--primary);">0</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>Cơ Cấu Tài Chính</h3>
+                        <div class="chart-container"><canvas id="financeChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <h3>Top 5 Món Bán Chạy</h3>
+                        <div class="chart-container"><canvas id="salesChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Chi Tiết Sản Phẩm Tiêu Thụ</h3>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px; text-align: center;">Top</th>
+                                    <th>Tên Sản Phẩm</th>
+                                    <th style="text-align: right;">Đã Bán</th>
+                                    <th style="text-align: right;">Doanh Thu Mang Lại</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1.4rem;">
+                    <h3>
+                        <span>Dữ Liệu Bán Hàng Chi Tiết</span>
+                        <span style="font-family: var(--font-body); font-size: 0.75rem; font-weight: 700; color: var(--text-muted); background: var(--surface-soft); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;">Dạng Bảng Kê (Excel)</span>
+                    </h3>
+                    <div style="overflow-x: auto;">
+                        <table class="excel-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">STT</th>
+                                    <th>Ngày HĐ</th>
+                                    <th>Tên Sản Phẩm</th>
+                                    <th style="text-align: right;">SL</th>
+                                    <th style="text-align: right;">Đơn Giá</th>
+                                    <th style="text-align: right;">Doanh Thu</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- MENU BÁO CÁO BÊN PHẢI -->
+        <aside class="sidebar" id="reportSidebar" aria-label="Menu Báo Cáo & Thống Kê">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-left">
+                    <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
+                    <div>
+                        <strong style="display:block; font-family:var(--font-heading); font-size:1rem; color:var(--primary);">Mê Đá · Báo Cáo</strong>
+                        <span class="cloud-pill" style="margin-top:3px; padding:2px 8px; font-size:0.68rem;"><span class="cloud-dot"></span> CLOUD</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
+            </div>
+
+            <div class="sidebar-group-label">Thao Tác Báo Cáo</div>
+            <ul class="sidebar-menu">
+                <li>
+                    <button type="button" class="nav-item-btn action-zalo" onclick="window.toggleMobileSidebar(false); window.pushCurrentReportToZalo();">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>Đẩy Báo Cáo Về Zalo</span>
+                        </span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn action-pdf" onclick="window.toggleMobileSidebar(false); window.exportToPDF();">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Xuất Báo Cáo PDF</span>
+                        </span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-group-label">Chuyển Nhanh</div>
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="admin.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                            <span>Trở về Quản Trị</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="donhang.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                            <span>Quầy Bếp</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="index.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span>Trang Đặt Hàng</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn-outline" onclick="window.toggleMobileSidebar(false); window.refreshReportData();">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span>Làm mới dữ liệu</span>
+                </button>
+            </div>
+        </aside>
     </div>
 
     <!-- TÍCH HỢP FIREBASE -->
@@ -125,12 +744,14 @@
             readyAdmin as medaReadyAdmin,
             callFn,
             getOrderTimeMs,
-            getOrderDateKeyVN
+            getOrderDateKeyVN,
+            escapeHtml
         } from "./assets/meda.js";
         import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
 
         const formatMoney = (amount) => Number(amount || 0).toLocaleString('vi-VN');
-        let financeChartInstance = null; let salesChartInstance = null;
+        let financeChartInstance = null;
+        let salesChartInstance = null;
         let globalAllOrders = [];
         let globalInventory = [];
         let globalProducts = [];
@@ -138,12 +759,31 @@
         let globalTotalCosts = 0;
         let currentReportSummary = { title: '', revenue: 0, costs: 0, profit: 0, totalCups: 0, salesArray: [] };
 
+        window.toggleMobileSidebar = function(open) {
+            const sidebar = document.getElementById('reportSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            const shouldOpen = typeof open === 'boolean' ? open : !sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', shouldOpen);
+            backdrop.classList.toggle('open', shouldOpen);
+            document.body.style.overflow = shouldOpen ? 'hidden' : '';
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const sidebar = document.getElementById('reportSidebar');
+                if (sidebar && sidebar.classList.contains('open')) {
+                    window.toggleMobileSidebar(false);
+                }
+            }
+        });
+
         window.toggleFilterInputs = function() {
             const filterType = document.getElementById('filterType').value;
             document.getElementById('filterDay').style.display = filterType === 'day' ? 'inline-block' : 'none';
             document.getElementById('filterMonth').style.display = filterType === 'month' ? 'inline-block' : 'none';
             document.getElementById('filterYear').style.display = filterType === 'year' ? 'inline-block' : 'none';
-        }
+        };
 
         async function fetchCloudData() {
             document.getElementById('globalLoader').style.display = 'flex';
@@ -156,11 +796,11 @@
                     getDocs(collection(db, "orders"))
                 ]);
 
-                if(finSnap.exists()) {
+                if (finSnap.exists()) {
                     let f = finSnap.data();
                     globalTotalCosts = (f.fixedCosts || 0) + (f.ingredientCosts || 0);
                 }
-                if(zaloSnap.exists()) globalZaloConfig = zaloSnap.data();
+                if (zaloSnap.exists()) globalZaloConfig = zaloSnap.data();
                 globalInventory = invSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
                 globalProducts = prodSnap.docs.map(d => ({ ...d.data(), id: d.id }));
 
@@ -169,27 +809,31 @@
                 globalAllOrders.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
 
                 window.processReport();
-            } catch(e) { console.log(e); alert("Lỗi tải dữ liệu báo cáo!"); }
+            } catch (e) { console.log(e); alert("Lỗi tải dữ liệu báo cáo!"); }
             document.getElementById('globalLoader').style.display = 'none';
         }
+
+        window.refreshReportData = function() {
+            return fetchCloudData();
+        };
 
         function filterOrders(orders, filterType) {
             if (filterType === 'all') return orders;
             let targetString = "";
             if (filterType === 'day') {
-                const dateVal = document.getElementById('filterDay').value; 
-                if(!dateVal) return orders;
+                const dateVal = document.getElementById('filterDay').value;
+                if (!dateVal) return orders;
                 const [year, month, day] = dateVal.split('-');
                 targetString = `${day}/${month}/${year}`;
-            } 
-            else if (filterType === 'month') {
-                const monthVal = document.getElementById('filterMonth').value; 
-                if(!monthVal) return orders;
+            } else if (filterType === 'month') {
+                const monthVal = document.getElementById('filterMonth').value;
+                if (!monthVal) return orders;
                 const [year, month] = monthVal.split('-');
-                targetString = `${month}/${year}`; 
-            } 
-            else if (filterType === 'year') { targetString = document.getElementById('filterYear').value; }
-            
+                targetString = `${month}/${year}`;
+            } else if (filterType === 'year') {
+                targetString = document.getElementById('filterYear').value;
+            }
+
             return orders.filter(order => {
                 const normDate = getOrderDateKeyVN(order);
                 if (normDate && normDate.includes(targetString)) return true;
@@ -242,7 +886,7 @@
             document.getElementById('reportTitle').innerText = pdfTitle;
 
             currentReportSummary = { title: pdfTitle, revenue: filteredRevenue, costs: globalTotalCosts, profit, totalCups, salesArray };
-        }
+        };
 
         // Đẩy báo cáo đang xem trên màn hình về Zalo qua Cloud Function
         window.pushCurrentReportToZalo = async function() {
@@ -320,25 +964,25 @@
                 const phone = (globalZaloConfig && globalZaloConfig.phone) ? globalZaloConfig.phone.replace(/[^0-9]/g, '') : '';
                 window.open(phone ? `https://zalo.me/${phone}` : `https://chat.zalo.me/`, '_blank');
             }
-        }
+        };
 
         function renderSalesTable(salesArray) {
             const tbody = document.getElementById('salesTableBody');
             if (salesArray.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">Không có dữ liệu.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Không có dữ liệu.</td></tr>';
                 return;
             }
             tbody.innerHTML = salesArray.map((item, index) => {
                 let rClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
                 return `<tr><td style="text-align:center;"><span class="rank-badge ${rClass}">${index + 1}</span></td>
-                <td><strong>${item.name}</strong></td><td style="text-align:right;">${item.quantity}</td><td style="text-align:right; color:var(--green);">${formatMoney(item.revenue)} đ</td></tr>`;
+                <td><strong>${escapeHtml(item.name)}</strong></td><td style="text-align:right; font-variant-numeric:tabular-nums;">${item.quantity}</td><td style="text-align:right; color:var(--green); font-weight:700; font-variant-numeric:tabular-nums;">${formatMoney(item.revenue)} đ</td></tr>`;
             }).join('');
         }
 
         function renderDetailTable(filteredOrders) {
             const tbody = document.getElementById('detailTableBody');
             if (filteredOrders.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Không có dữ liệu chi tiết.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Không có dữ liệu chi tiết.</td></tr>';
                 return;
             }
             const rows = [];
@@ -347,9 +991,9 @@
                 const dateText = order.createdAt || getOrderDateKeyVN(order) || '';
                 if (order.items && Array.isArray(order.items)) {
                     order.items.forEach(item => {
-                        rows.push(`<tr><td style="text-align:center;">${stt++}</td><td style="text-align:center;">${dateText}</td>
-                        <td><strong>${item.name}</strong></td><td style="text-align:right;">${item.quantity}</td><td style="text-align:right;">${formatMoney(item.price)}</td>
-                        <td style="text-align:right; color:var(--green); font-weight:bold;">${formatMoney(item.price * item.quantity)}</td></tr>`);
+                        rows.push(`<tr><td style="text-align:center;">${stt++}</td><td style="text-align:center;">${escapeHtml(dateText)}</td>
+                        <td><strong>${escapeHtml(item.name)}</strong></td><td style="text-align:right; font-variant-numeric:tabular-nums;">${item.quantity}</td><td style="text-align:right; font-variant-numeric:tabular-nums;">${formatMoney(item.price)}</td>
+                        <td style="text-align:right; color:var(--green); font-weight:700; font-variant-numeric:tabular-nums;">${formatMoney(item.price * item.quantity)}</td></tr>`);
                     });
                 }
             });
@@ -362,26 +1006,43 @@
 
             financeChartInstance = new Chart(document.getElementById('financeChart').getContext('2d'), {
                 type: 'doughnut',
-                data: { labels: ['Chi phí Tổng', 'Lợi Nhuận'], datasets: [{ data: [costs, profit > 0 ? profit : 0], backgroundColor: ['#C62828', '#2E7D32'] }] },
+                data: {
+                    labels: ['Chi phí Tổng', 'Lợi Nhuận'],
+                    datasets: [{ data: [costs, profit > 0 ? profit : 0], backgroundColor: ['#C44536', '#4F7760'] }]
+                },
                 options: { responsive: true, maintainAspectRatio: false, animation: false }
             });
 
             let top5 = salesArray.slice(0, 5);
             salesChartInstance = new Chart(document.getElementById('salesChart').getContext('2d'), {
                 type: 'bar',
-                data: { labels: top5.map(i => i.name), datasets: [{ label: 'Số lượng đã bán', data: top5.map(i => i.quantity), backgroundColor: '#C85A32', borderRadius: 6 }] },
+                data: {
+                    labels: top5.map(i => i.name),
+                    datasets: [{ label: 'Số lượng đã bán', data: top5.map(i => i.quantity), backgroundColor: '#C4633E', borderRadius: 6 }]
+                },
                 options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } } }
             });
         }
 
         window.exportToPDF = function() {
-            const element = document.getElementById('reportContent'); const title = document.getElementById('reportTitle');
-            title.style.display = 'block'; element.classList.add('pdf-mode');
+            const element = document.getElementById('reportContent');
+            const title = document.getElementById('reportTitle');
+            const cleanup = () => {
+                title.style.display = 'none';
+                document.body.classList.remove('pdf-mode');
+                element.classList.remove('pdf-mode');
+            };
+            title.style.display = 'block';
+            document.body.classList.add('pdf-mode');
+            element.classList.add('pdf-mode');
             html2pdf().set({
-                margin: [10, 10, 10, 10], filename: 'Bao_Cao_Me_Da.pdf', image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            }).from(element).save().then(() => { title.style.display = 'none'; element.classList.remove('pdf-mode'); });
-        }
+                margin: [10, 10, 10, 10],
+                filename: 'Bao_Cao_Me_Da.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(element).save().then(cleanup, cleanup);
+        };
 
         const today = new Date();
         document.getElementById('filterMonth').value = today.getFullYear() + '-' + (today.getMonth() + 1).toString().padStart(2, '0');

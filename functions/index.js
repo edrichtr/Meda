@@ -9,7 +9,8 @@
  *        - Đơn mới        : kích hoạt theo Firestore trigger (tức thì)
  *        - Báo cáo cuối ngày: lịch 15 phút/lần, tự gửi bù ngày bị bỏ sót
  *        - Cảnh báo kho   : lịch 30 phút/lần, chống spam
- *   4. Cấp quyền admin qua Custom Token (mật khẩu kiểm tra ở server).
+ *   4. Cấp quyền admin và quầy bếp qua Custom Token (phân quyền 1 chiều,
+ *      mật khẩu kiểm tra ở server).
  * ========================================================================== */
 
 'use strict';
@@ -42,6 +43,8 @@ const ADMIN_PASSWORD = defineSecret('ADMIN_PASSWORD');
 const ZALO_BOT_TOKEN = defineSecret('ZALO_BOT_TOKEN');
 
 const ADMIN_UID = 'meda-owner-001';      // UID cố định của admin
+const KITCHEN_UID = 'meda-kitchen-001';  // UID cố định của quầy bếp
+const DEFAULT_KITCHEN_PASS = 'bep2026';  // Mật khẩu quầy bếp mặc định lần đầu
 const TZ = 'Asia/Ho_Chi_Minh';
 const SHOP = 'Mê Đá';
 
@@ -88,6 +91,152 @@ function cleanStr(v, max = 200) {
   return String(v == null ? '' : v).replace(/[\x00-\x1F\x7F]/g, ' ').trim().slice(0, max);
 }
 
+function normalizePhoneVN(phone) {
+  let cleaned = String(phone || '').replace(/[\s.\-()]/g, '');
+  if (cleaned.startsWith('+84')) cleaned = '0' + cleaned.slice(3);
+  else if (cleaned.startsWith('84') && cleaned.length >= 10) cleaned = '0' + cleaned.slice(2);
+  return cleaned;
+}
+
+function isValidPhoneVN(phone) {
+  return /^0[0-9]{8,10}$/.test(normalizePhoneVN(phone));
+}
+
+function formatPaymentMethodLabel(paymentMethod, orderMode) {
+  if (paymentMethod === 'cod') return 'Thanh toán khi nhận hàng (COD)';
+  if (paymentMethod === 'prepaid') return 'Thanh toán trước (Chuyển khoản / QR)';
+  if (orderMode === 'ship') return 'Thanh toán trước (Chuyển khoản / QR)';
+  return 'Chuyển khoản / QR tại quán';
+}
+
+function parseEventFallbackVoucher(eventCfg, code) {
+  if (!eventCfg || !code) return null;
+  const isEventEnabled = Boolean(eventCfg.isActive || eventCfg.sectionActive || eventCfg.popupActive);
+  const evCode = String(eventCfg.promoCode || '').trim().toUpperCase();
+  if (!isEventEnabled || !evCode || evCode !== code) return null;
+
+  let type = eventCfg.promoDiscountType === 'fixed' ? 'fixed' : (eventCfg.promoDiscountType === 'percent' ? 'percent' : '');
+  let value = Number(eventCfg.promoDiscountValue) || 0;
+
+  if (!type || value <= 0) {
+    const hint = `${eventCfg.offerHighlight || ''} ${eventCfg.desc || ''} ${evCode}`;
+    const pctMatch = hint.match(/(\d{1,2})\s*%/);
+    const kMatch = hint.match(/(\d+)\s*[kK]\b/);
+    if (pctMatch) {
+      type = 'percent';
+      value = Number(pctMatch[1]);
+    } else if (kMatch) {
+      type = 'fixed';
+      value = Number(kMatch[1]) * 1000;
+    } else {
+      type = 'fixed';
+      value = 0;
+    }
+  }
+
+  return {
+    code: evCode,
+    type,
+    value,
+    maxDiscount: Number(eventCfg.promoMaxDiscount) || 0,
+    minOrder: Number(eventCfg.promoMinOrder) || 0,
+    usageLimit: 0,
+    usedCount: 0,
+    expiresAt: eventCfg.countdownEnd || '',
+    active: true,
+    description: eventCfg.offerHighlight || eventCfg.title || `Ưu đãi sự kiện ${evCode}`,
+    isEventTag: value <= 0,
+  };
+}
+
+function evaluateVoucher(voucher, subtotal, nowMs = Date.now()) {
+  const cleanSub = Math.max(0, Number(subtotal) || 0);
+  if (!voucher || !voucher.code) {
+    return { valid: false, code: '', discount: 0, finalTotal: cleanSub, reason: 'Mã voucher không tồn tại.' };
+  }
+  const code = String(voucher.code).trim().toUpperCase();
+  if (voucher.active === false) {
+    return { valid: false, code, discount: 0, finalTotal: cleanSub, reason: 'Mã voucher này đã tạm ngưng áp dụng.' };
+  }
+  if (voucher.expiresAt) {
+    const expStr = String(voucher.expiresAt).trim();
+    const expMs = /^\d{4}-\d{2}-\d{2}$/.test(expStr)
+      ? new Date(`${expStr}T23:59:59+07:00`).getTime()
+      : new Date(expStr).getTime();
+    if (Number.isFinite(expMs) && nowMs > expMs) {
+      return { valid: false, code, discount: 0, finalTotal: cleanSub, reason: 'Mã voucher đã hết hạn sử dụng.' };
+    }
+  }
+  const usageLimit = Number(voucher.usageLimit) || 0;
+  const usedCount = Number(voucher.usedCount) || 0;
+  if (usageLimit > 0 && usedCount >= usageLimit) {
+    return { valid: false, code, discount: 0, finalTotal: cleanSub, reason: 'Mã voucher đã hết lượt sử dụng.' };
+  }
+  const minOrder = Number(voucher.minOrder) || 0;
+  if (minOrder > 0 && cleanSub < minOrder) {
+    return {
+      valid: false,
+      code,
+      discount: 0,
+      finalTotal: cleanSub,
+      reason: `Đơn tối thiểu ${vn(minOrder)}đ mới dùng được mã này.`,
+    };
+  }
+
+  const type = voucher.type === 'percent' ? 'percent' : 'fixed';
+  const value = Math.max(0, Number(voucher.value) || 0);
+  let discount = 0;
+  if (type === 'percent') {
+    discount = Math.floor(cleanSub * Math.min(100, value) / 100);
+    const maxDiscount = Number(voucher.maxDiscount) || 0;
+    if (maxDiscount > 0) discount = Math.min(discount, maxDiscount);
+  } else {
+    discount = Math.floor(value);
+  }
+  discount = Math.min(cleanSub, Math.max(0, discount));
+
+  return {
+    valid: true,
+    code,
+    type,
+    value,
+    discount,
+    finalTotal: Math.max(0, cleanSub - discount),
+    description: cleanStr(voucher.description || '', 150),
+    isEventTag: Boolean(voucher.isEventTag) || discount === 0,
+    reason: '',
+  };
+}
+
+async function lookupAndEvaluateVoucher(rawCode, subtotal) {
+  const code = cleanStr(rawCode, 40).toUpperCase();
+  const cleanSub = Math.max(0, Number(subtotal) || 0);
+  if (!code) {
+    return { valid: false, code: '', discount: 0, finalTotal: cleanSub, reason: 'Vui lòng nhập mã voucher.', voucherDocExists: false };
+  }
+  const vSnap = await db.doc(`vouchers/${code}`).get().catch(() => null);
+  if (vSnap && vSnap.exists) {
+    const res = evaluateVoucher({ ...vSnap.data(), code: vSnap.id }, cleanSub);
+    return { ...res, voucherDocExists: true };
+  }
+  const evSnap = await db.doc('config/event').get().catch(() => null);
+  if (evSnap && evSnap.exists) {
+    const fallback = parseEventFallbackVoucher(evSnap.data(), code);
+    if (fallback) {
+      const res = evaluateVoucher(fallback, cleanSub);
+      return { ...res, voucherDocExists: false };
+    }
+  }
+  return {
+    valid: false,
+    code,
+    discount: 0,
+    finalTotal: cleanSub,
+    reason: `Mã "${code}" không tồn tại hoặc chưa được kích hoạt.`,
+    voucherDocExists: false,
+  };
+}
+
 /** So sánh chuỗi an toàn về thời gian (tránh dò mật khẩu theo thời gian). */
 function safeEqual(a, b) {
   const ba = Buffer.from(String(a));
@@ -109,6 +258,19 @@ function verifyPassword(password, salt, hash) {
   } catch (e) {
     return false;
   }
+}
+
+/** Băm SHA-256 tương thích Spark-mode (assets/meda.js: sha256Pass). */
+function sha256Pass(password, prefix = 'meda_admin::') {
+  const raw = String(prefix || 'meda_admin::') + String(password || '').trim();
+  return 'sha256:' + crypto.createHash('sha256').update(raw, 'utf8').digest('hex');
+}
+
+function verifyLegacyPassHash(password, passHash, prefix) {
+  if (!passHash || typeof passHash !== 'string' || !passHash.startsWith('sha256:')) {
+    return false;
+  }
+  return safeEqual(sha256Pass(password, prefix), passHash);
 }
 
 /* ------------------------------------------------------- cấu hình Zalo */
@@ -243,14 +405,16 @@ async function sendZalo(text) {
 
 /* ------------------------------------------------- phân tích kho & món */
 function calcMaxCups(p, inventory) {
-  if (!Array.isArray(p.recipe) || p.recipe.length === 0) return 999;
+  if (!p || !Array.isArray(p.recipe) || p.recipe.length === 0) return 999;
+  const validRecipe = p.recipe.filter((ri) => ri && ri.ingId && Number(ri.amount) > 0);
+  if (validRecipe.length === 0) return 999;
   let max = Infinity;
-  for (const ri of p.recipe) {
+  for (const ri of validRecipe) {
     const inv = inventory.find((i) => i.id === ri.ingId);
     const have = inv ? Number(inv.quantity) : 0;
-    const need = Number(ri.amount) || 0;
-    if (!inv || have < need) max = 0;
-    else max = Math.min(max, Math.floor(have / need));
+    const need = Number(ri.amount);
+    if (!inv || !Number.isFinite(have) || have < need) return 0;
+    max = Math.min(max, Math.floor(have / need));
   }
   return max === Infinity ? 0 : max;
 }
@@ -321,12 +485,14 @@ async function buildDailyReport(dateStr) {
     loadStock()
   ]);
 
-  let revenue = 0, cups = 0, dineIn = 0, takeAway = 0;
+  let revenue = 0, cups = 0, dineIn = 0, takeAway = 0, shipCount = 0;
   const summary = {};
 
   todayOrders.forEach((o) => {
     revenue += Number(o.total) || 0;
-    if (o.orderType === 'Tại chỗ') dineIn++; else takeAway++;
+    if (o.orderMode === 'ship' || o.orderType === 'Giao hàng (Ship)') shipCount++;
+    else if (o.orderType === 'Tại chỗ') dineIn++;
+    else takeAway++;
     (Array.isArray(o.items) ? o.items : []).forEach((it) => {
       const key = it.id || it.name;
       if (!summary[key]) summary[key] = { name: it.name, qty: 0, amount: 0, price: Number(it.price) || 0 };
@@ -349,7 +515,7 @@ async function buildDailyReport(dateStr) {
     `========================`,
     `💰 1. SỐ TIỀN CHI TIẾT TRONG NGÀY:`,
     `• Doanh thu hôm nay: ${money(revenue)}`,
-    `• Tổng số đơn: ${todayOrders.length} đơn (Tại quán: ${dineIn} | Mang về: ${takeAway})`,
+    `• Tổng số đơn: ${todayOrders.length} đơn (Tại quán: ${dineIn} | Mang về: ${takeAway} | Ship: ${shipCount})`,
     `• Tổng số ly đã bán: ${cups} ly`,
     `------------------------`,
     `📈 TỔNG KẾT LŨY KẾ:`,
@@ -386,21 +552,44 @@ function buildNewOrderMessage(order, stock, dailyStats = null) {
   const dailyOrders = dailyStats && dailyStats.dailyOrders ? dailyStats.dailyOrders : 1;
   const dailyRevenue = dailyStats && dailyStats.dailyRevenue ? dailyStats.dailyRevenue : (Number(order.total) || 0);
   const dailyCups = dailyStats && dailyStats.dailyCups ? dailyStats.dailyCups : orderCups;
+  const isShip = order.orderMode === 'ship' || order.orderType === 'Giao hàng (Ship)';
+  const headerPrefix = isShip ? `🛵 [${SHOP.toUpperCase()}] ĐƠN SHIP MỚI` : `🔔 [${SHOP.toUpperCase()}] ĐƠN HÀNG MỚI`;
 
   const lines = [
-    `🔔 [${SHOP.toUpperCase()}] ĐƠN HÀNG MỚI #${order.queueNumber}`,
+    `${headerPrefix} #${order.queueNumber}`,
     `🕒 Thời gian: ${order.createdAt || dateTimeVN()}`,
     `🧾 Mã đơn: #${order.orderId || 'N/A'}`,
-    `👤 Khách hàng: ${order.customerName || 'Khách lạ'} (${order.orderType || 'Tại chỗ'})`,
+    `👤 Khách hàng: ${order.customerName || 'Khách lạ'} (${order.orderType || (isShip ? 'Giao hàng (Ship)' : 'Tại chỗ')})`,
+  ];
+
+  if (isShip) {
+    lines.push(`📞 SĐT: ${order.customerPhone || 'Chưa có'}`);
+    lines.push(`📍 Địa chỉ: ${order.customerAddress || 'Chưa có'}`);
+    if (order.customerNote) lines.push(`📝 Ghi chú: ${order.customerNote}`);
+    lines.push(`💳 Thanh toán: ${formatPaymentMethodLabel(order.paymentMethod, order.orderMode)}`);
+  }
+
+  lines.push(
     `------------------------`,
     `🧋 CHI TIẾT ĐƠN HÀNG (${orderCups} ly):`,
-    ...(itemLines.length ? itemLines : ['(không rõ món)']),
-    `💰 TỔNG ĐƠN NÀY: ${money(order.total)}`,
+    ...(itemLines.length ? itemLines : ['(không rõ món)'])
+  );
+
+  if (order.voucherCode) {
+    const sub = Number(order.subtotal != null ? order.subtotal : order.total) || 0;
+    const disc = Number(order.discountAmount) || 0;
+    lines.push(`💵 Tạm tính: ${money(sub)}`);
+    lines.push(`🎟️ Voucher (${order.voucherCode}): -${money(disc)}`);
+  }
+
+  const totalLabel = order.paymentMethod === 'cod' ? '💰 THU HỘ (COD)' : '💰 TỔNG ĐƠN NÀY';
+  lines.push(
+    `${totalLabel}: ${money(order.total)}`,
     `========================`,
     `📈 LŨY KẾ HÔM NAY (${todayStr}):`,
     `• Tổng đơn hôm nay: ${dailyOrders} đơn (${dailyCups} ly)`,
     `• Doanh thu tạm tính: ${money(dailyRevenue)}`
-  ];
+  );
 
   const alerts = [];
   if (stock) {
@@ -418,7 +607,7 @@ function buildNewOrderMessage(order, stock, dailyStats = null) {
 }
 
 /* ==========================================================================
- * 1. ĐĂNG NHẬP ADMIN  (mật khẩu kiểm tra ở server, cấp Custom Token)
+ * 1. ĐĂNG NHẬP ADMIN & QUẦY BẾP  (mật khẩu kiểm tra ở server, phân quyền 1 chiều)
  * ========================================================================== */
 exports.adminLogin = onCall(
   { secrets: [ADMIN_PASSWORD], cors: true },
@@ -427,16 +616,35 @@ exports.adminLogin = onCall(
     if (!pass) throw new HttpsError('invalid-argument', 'Thiếu mật khẩu.');
 
     const snap = await db.doc('config/admin').get();
-    let ok;
-    if (snap.exists && snap.data().hash) {
-      ok = verifyPassword(pass, snap.data().salt, snap.data().hash);
+    const data = snap.exists ? (snap.data() || {}) : {};
+    let ok = false;
+    if (data.salt && data.hash) {
+      ok = verifyPassword(pass, data.salt, data.hash);
+    } else if (data.passHash) {
+      // Migration từ Spark-mode (passHash sha256: với tiền tố meda_admin::)
+      ok = verifyLegacyPassHash(pass, data.passHash, 'meda_admin::');
+      if (ok) {
+        const { salt, hash } = hashPassword(pass);
+        await db.doc('config/admin').set(
+          { salt, hash, passHash: data.passHash, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        );
+        logger.info('Đã nâng cấp mật khẩu admin từ passHash sang scrypt.');
+      }
     } else {
       // Lần đầu: lấy mật khẩu từ Secret ADMIN_PASSWORD
-      const initial = ADMIN_PASSWORD.value();
+      let initial = '';
+      try {
+        initial = ADMIN_PASSWORD.value();
+      } catch (e) { /* secret chưa được cấu hình */ }
       ok = !!initial && safeEqual(pass, initial);
       if (ok) {
         const { salt, hash } = hashPassword(pass);
-        await db.doc('config/admin').set({ salt, hash, updatedAt: FieldValue.serverTimestamp() });
+        const passHash = sha256Pass(pass, 'meda_admin::');
+        await db.doc('config/admin').set(
+          { salt, hash, passHash, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        );
         logger.info('Đã khoá mật khẩu admin vào Firestore ở lần đăng nhập đầu.');
       }
     }
@@ -460,19 +668,111 @@ exports.adminChangePassword = onCall(async (req) => {
   if (newPass.length < 6) throw new HttpsError('invalid-argument', 'Mật khẩu mới phải có ít nhất 6 ký tự!');
 
   const snap = await db.doc('config/admin').get();
-  if (!snap.exists || !snap.data().hash) throw new HttpsError('failed-precondition', 'Chưa thiết lập mật khẩu.');
-  if (!verifyPassword(oldPass, snap.data().salt, snap.data().hash)) {
+  const data = snap.exists ? (snap.data() || {}) : {};
+  let oldOk = false;
+  if (data.salt && data.hash) {
+    oldOk = verifyPassword(oldPass, data.salt, data.hash);
+  } else if (data.passHash) {
+    oldOk = verifyLegacyPassHash(oldPass, data.passHash, 'meda_admin::');
+  } else {
+    throw new HttpsError('failed-precondition', 'Chưa thiết lập mật khẩu.');
+  }
+  if (!oldOk) {
     throw new HttpsError('unauthenticated', 'Mật khẩu hiện tại không đúng!');
   }
 
   const { salt, hash } = hashPassword(newPass);
-  await db.doc('config/admin').set({ salt, hash, updatedAt: FieldValue.serverTimestamp() });
+  const passHash = sha256Pass(newPass, 'meda_admin::');
+  await db.doc('config/admin').set(
+    { salt, hash, passHash, updatedAt: FieldValue.serverTimestamp() },
+    { merge: true }
+  );
+  return { ok: true };
+});
+
+/** Đăng nhập Quầy Bếp - CHỈ cấp Custom Token { kitchen: true }, tuyệt đối KHÔNG cấp admin. */
+exports.kitchenLogin = onCall(
+  { cors: true },
+  async (req) => {
+    const pass = String((req.data && req.data.password) || '').trim();
+    if (!pass) throw new HttpsError('invalid-argument', 'Thiếu mật khẩu quầy bếp.');
+
+    const snap = await db.doc('config/kitchen').get();
+    const data = snap.exists ? (snap.data() || {}) : {};
+    let ok = false;
+
+    if (data.salt && data.hash) {
+      ok = verifyPassword(pass, data.salt, data.hash);
+    } else if (data.passHash) {
+      // Hỗ trợ passHash cũ từ Spark-mode (sha256: với tiền tố meda_kitchen::) và nâng cấp sang scrypt
+      ok = verifyLegacyPassHash(pass, data.passHash, 'meda_kitchen::');
+      if (ok) {
+        const { salt, hash } = hashPassword(pass);
+        await db.doc('config/kitchen').set(
+          { salt, hash, passHash: data.passHash, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        );
+        logger.info('Đã nâng cấp mật khẩu quầy bếp từ passHash sang scrypt.');
+      }
+    } else {
+      // Lần chạy đầu tiên: kiểm tra mật khẩu mặc định DEFAULT_KITCHEN_PASS ('bep2026')
+      ok = safeEqual(pass, DEFAULT_KITCHEN_PASS);
+      if (ok) {
+        const { salt, hash } = hashPassword(pass);
+        const passHash = sha256Pass(pass, 'meda_kitchen::');
+        await db.doc('config/kitchen').set(
+          { salt, hash, passHash, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        );
+        logger.info('Đã khởi tạo hash scrypt mật khẩu quầy bếp trong Firestore.');
+      }
+    }
+
+    if (!ok) {
+      logger.warn('Đăng nhập quầy bếp thất bại.');
+      throw new HttpsError('unauthenticated', 'Sai mật khẩu quầy bếp!');
+    }
+
+    // CHỈ cấp claim kitchen: true (tuyệt đối KHÔNG có admin: true)
+    const token = await auth.createCustomToken(KITCHEN_UID, { kitchen: true });
+    return { token, uid: KITCHEN_UID, role: 'kitchen' };
+  }
+);
+
+/** Đổi mật khẩu Quầy Bếp (chỉ admin có claim admin === true mới được phép). */
+exports.kitchenChangePassword = onCall(async (req) => {
+  if (!(req.auth && req.auth.token && req.auth.token.admin === true)) {
+    throw new HttpsError('permission-denied', 'Chỉ quản trị viên được đổi mật khẩu quầy bếp.');
+  }
+  const newPass = String((req.data && req.data.newPassword) || '').trim();
+  if (newPass.length < 6) {
+    throw new HttpsError('invalid-argument', 'Mật khẩu quầy bếp mới phải có ít nhất 6 ký tự!');
+  }
+
+  const { salt, hash } = hashPassword(newPass);
+  const passHash = sha256Pass(newPass, 'meda_kitchen::');
+  await db.doc('config/kitchen').set(
+    {
+      salt,
+      hash,
+      passHash,
+      password: FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  logger.info('Quản trị viên đã đổi mật khẩu quầy bếp.');
   return { ok: true };
 });
 
 /* ==========================================================================
- * 2. ĐẶT HÀNG  (dành cho khách - giá luôn được tính lại ở server)
+ * 2. KIỂM TRA VOUCHER & ĐẶT HÀNG  (giá + tồn kho luôn được kiểm tra ở server)
  * ========================================================================== */
+exports.validateVoucher = onCall(async (req) => {
+  const data = req.data || {};
+  return await lookupAndEvaluateVoucher(data.code, Number(data.subtotal || 0));
+});
+
 exports.placeOrder = onCall(async (req) => {
   const data = req.data || {};
 
@@ -480,9 +780,28 @@ exports.placeOrder = onCall(async (req) => {
   const itemsRaw = Array.isArray(data.items) ? data.items.slice(0, 50) : [];
   if (itemsRaw.length === 0) throw new HttpsError('invalid-argument', 'Đơn hàng không có món nào.');
 
+  const orderMode = data.orderMode === 'ship' ? 'ship' : 'tai_cho';
   const customerName = cleanStr(data.customerName, 80);
   if (!customerName) throw new HttpsError('invalid-argument', 'Vui lòng nhập tên khách hàng.');
-  const orderType = data.orderType === 'Mang về' ? 'Mang về' : 'Tại chỗ';
+
+  let customerPhone = '';
+  let customerAddress = '';
+  const customerNote = cleanStr(data.customerNote, 250);
+  let orderType = data.orderType === 'Mang về' ? 'Mang về' : 'Tại chỗ';
+  let paymentMethod = 'qr';
+
+  if (orderMode === 'ship') {
+    customerPhone = normalizePhoneVN(data.customerPhone || '');
+    customerAddress = cleanStr(data.customerAddress, 300);
+    if (!isValidPhoneVN(customerPhone)) {
+      throw new HttpsError('invalid-argument', 'Số điện thoại giao hàng không hợp lệ (VD: 0912345678).');
+    }
+    if (customerAddress.length < 5) {
+      throw new HttpsError('invalid-argument', 'Vui lòng nhập đầy đủ địa chỉ giao hàng.');
+    }
+    paymentMethod = data.paymentMethod === 'cod' ? 'cod' : 'prepaid';
+    orderType = 'Giao hàng (Ship)';
+  }
 
   const ids = [...new Set(itemsRaw.map((i) => cleanStr(i.id, 80)).filter(Boolean))];
   const prodRefs = ids.map((id) => db.doc(`products/${id}`));
@@ -492,7 +811,7 @@ exports.placeOrder = onCall(async (req) => {
 
   // --- Tính lại GIÁ từ database (trình duyệt có thể bị sửa) ---
   const items = [];
-  let total = 0, totalCups = 0;
+  let subtotal = 0, totalCups = 0;
   for (const raw of itemsRaw) {
     const pid = cleanStr(raw.id, 80);
     const prod = priceMap.get(pid);
@@ -502,7 +821,7 @@ exports.placeOrder = onCall(async (req) => {
       throw new HttpsError('invalid-argument', 'Số lượng không hợp lệ.');
     }
     const price = Number(prod.price) || 0;
-    total += price * qty;
+    subtotal += price * qty;
     totalCups += qty;
     items.push({
       id: pid, name: cleanStr(prod.name, 120), price, quantity: qty,
@@ -510,7 +829,7 @@ exports.placeOrder = onCall(async (req) => {
     });
   }
   if (totalCups > 99) throw new HttpsError('invalid-argument', 'Đơn quá lớn, vui lòng chia nhỏ.');
-  if (total <= 0) throw new HttpsError('invalid-argument', 'Tổng tiền không hợp lệ.');
+  if (subtotal <= 0) throw new HttpsError('invalid-argument', 'Tổng tiền không hợp lệ.');
 
   // --- Chống spam: tối đa 10 đơn / người / 10 phút ---
   if (req.auth && req.auth.uid) {
@@ -523,49 +842,96 @@ exports.placeOrder = onCall(async (req) => {
     await ref.set({ n: FieldValue.increment(1) }, { merge: true });
   }
 
-  // --- Chuẩn bị danh sách nguyên liệu cần trừ ---
+  // --- Chuẩn bị danh sách nguyên liệu cần trừ & KIỂM TRA TỒN KHO TRƯỚC khi tạo đơn ---
   const usedIngMap = new Map();
   for (const it of items) {
     for (const ri of (it.recipe || [])) {
-      if (!ri || !ri.ingId) continue;
+      if (!ri || !ri.ingId || Number(ri.amount) <= 0) continue;
       const prev = usedIngMap.get(ri.ingId) || 0;
-      usedIngMap.set(ri.ingId, prev + (Number(ri.amount) || 0) * it.quantity);
+      usedIngMap.set(ri.ingId, prev + Number(ri.amount) * it.quantity);
     }
   }
   const ingIds = [...usedIngMap.keys()];
   const ingRefs = ingIds.map((id) => db.doc(`inventory/${id}`));
+  const ingSnaps = ingRefs.length ? await db.getAll(...ingRefs) : [];
+
+  for (let idx = 0; idx < ingIds.length; idx++) {
+    const ingId = ingIds[idx];
+    const snap = ingSnaps[idx];
+    const needed = usedIngMap.get(ingId) || 0;
+    const ingData = (snap && snap.exists) ? snap.data() : null;
+    const curQty = ingData ? (Number(ingData.quantity) || 0) : 0;
+    const ingName = (ingData && ingData.name) ? ingData.name : ingId;
+    const unit = (ingData && ingData.unit) ? ingData.unit : '';
+    if (!ingData || curQty < needed) {
+      throw new HttpsError(
+        'failed-precondition',
+        `Món bạn chọn không đủ nguyên liệu "${ingName}" (còn ${curQty} ${unit}, cần ${needed} ${unit}). Vui lòng điều chỉnh giỏ hàng!`
+      );
+    }
+  }
+
+  // --- Kiểm tra & áp dụng Voucher ---
+  const rawVoucherCode = cleanStr(data.voucherCode, 40).toUpperCase();
+  let voucherCode = '';
+  let discountAmount = 0;
+  let voucherDocExists = false;
+  if (rawVoucherCode) {
+    const vRes = await lookupAndEvaluateVoucher(rawVoucherCode, subtotal);
+    if (!vRes.valid) {
+      throw new HttpsError('failed-precondition', 'Voucher không hợp lệ: ' + (vRes.reason || 'Không thể áp dụng.'));
+    }
+    voucherCode = vRes.code;
+    discountAmount = vRes.discount;
+    voucherDocExists = Boolean(vRes.voucherDocExists);
+  }
+  const total = Math.max(0, subtotal - discountAmount);
 
   const nowMs = Date.now();
   const todayStr = dayKey(new Date(nowMs));
 
-  // --- Cấp số thứ tự + đọc kho nguyên liệu song song ---
-  const [queue, ingSnaps] = await Promise.all([
-    db.runTransaction(async (tx) => {
-      const ref = db.doc('config/queue');
-      const snap = await tx.get(ref);
-      const qData = snap.exists ? snap.data() : {};
-      const isSameDay = qData.dateKey === todayStr;
-      const last = Number(qData.current || qData.lastQueue) || 0;
-      const next = (!isSameDay || last >= 99) ? 1 : last + 1;
-      const dailyOrders = (isSameDay ? (Number(qData.dailyOrders) || 0) : 0) + 1;
-      const dailyRevenue = (isSameDay ? (Number(qData.dailyRevenue) || 0) : 0) + total;
-      const dailyCups = (isSameDay ? (Number(qData.dailyCups) || 0) : 0) + totalCups;
-      tx.set(ref, {
-        current: next,
-        lastQueue: next,
-        dateKey: todayStr,
-        dailyOrders,
-        dailyRevenue,
-        dailyCups
-      }, { merge: true });
-      return next;
-    }),
-    ingRefs.length ? db.getAll(...ingRefs) : Promise.resolve([])
-  ]);
+  // --- Cấp số thứ tự ---
+  const queue = await db.runTransaction(async (tx) => {
+    const ref = db.doc('config/queue');
+    const snap = await tx.get(ref);
+    const qData = snap.exists ? snap.data() : {};
+    const isSameDay = qData.dateKey === todayStr;
+    const last = Number(qData.current || qData.lastQueue) || 0;
+    const next = (!isSameDay || last >= 99) ? 1 : last + 1;
+    const dailyOrders = (isSameDay ? (Number(qData.dailyOrders) || 0) : 0) + 1;
+    const dailyRevenue = (isSameDay ? (Number(qData.dailyRevenue) || 0) : 0) + total;
+    const dailyCups = (isSameDay ? (Number(qData.dailyCups) || 0) : 0) + totalCups;
+    tx.set(ref, {
+      current: next,
+      lastQueue: next,
+      dateKey: todayStr,
+      dailyOrders,
+      dailyRevenue,
+      dailyCups
+    }, { merge: true });
+    return next;
+  });
+
+  const paymentStatus = paymentMethod === 'cod'
+    ? 'Chưa thanh toán (COD)'
+    : (total === 0 ? 'Miễn phí (Voucher)' : 'Đã chuyển khoản / Chờ đối soát');
 
   const order = {
     orderId: cleanStr(data.orderId, 20) || ('MD' + Math.floor(100000 + Math.random() * 900000)),
-    customerName, orderType, items, total, queueNumber: queue,
+    customerName,
+    customerPhone,
+    customerAddress,
+    customerNote,
+    orderMode,
+    orderType,
+    paymentMethod,
+    paymentStatus,
+    items,
+    subtotal,
+    voucherCode,
+    discountAmount,
+    total,
+    queueNumber: queue,
     status: 'Chờ pha chế',
     createdAt: dateTimeVN(new Date(nowMs)),
     dateKey: todayStr,
@@ -574,7 +940,7 @@ exports.placeOrder = onCall(async (req) => {
     zaloNotified: false,
   };
 
-  // --- Ghi đơn + trừ kho + cộng doanh thu (1 batch atomic, 0 extra reads) ---
+  // --- Ghi đơn + trừ kho + cộng doanh thu + tăng lượt dùng voucher (1 batch atomic) ---
   const batch = db.batch();
   const orderRef = db.collection('orders').doc('ord_' + nowMs);
   batch.set(orderRef, order);
@@ -592,11 +958,29 @@ exports.placeOrder = onCall(async (req) => {
     totalRevenue: FieldValue.increment(total),
   }, { merge: true });
 
+  if (voucherCode && voucherDocExists) {
+    batch.set(db.doc(`vouchers/${voucherCode}`), {
+      usedCount: FieldValue.increment(1),
+    }, { merge: true });
+  }
+
   await batch.commit();
 
-  logger.info(`Đơn #${queue} - ${items.length} món - ${total}đ`);
+  logger.info(`Đơn #${queue} (${orderMode}/${paymentMethod}) - ${items.length} món - ${total}đ`);
   // Gửi Zalo do Firestore trigger đảm nhiệm (onOrderCreated) -> không mất khi khách đóng tab.
-  return { ok: true, queueNumber: queue, orderId: order.orderId, total };
+  return {
+    ok: true,
+    queueNumber: queue,
+    orderId: order.orderId,
+    subtotal,
+    discountAmount,
+    voucherCode,
+    total,
+    orderMode,
+    orderType,
+    paymentMethod,
+    paymentStatus,
+  };
 });
 
 /* ==========================================================================

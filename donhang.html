@@ -3,128 +3,813 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Lý Đơn Hàng - Mê Đá</title>
-    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Quầy Pha Chế - Mê Đá</title>
+    <link href="logo.jpg" rel="icon" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --bg-color: #FBF6EE; --card-bg: #FFFDF9; --primary: #3D2B1F; --accent: #C85A32; --border: #E8DFC8; --green: #2E7D32; --amber: #EF6C00; --zalo: #0068FF; --red: #C62828; }
+        :root {
+            --bg-color: #F6F2EB;
+            --card-bg: #FFFFFF;
+            --surface-soft: #FBF8F3;
+            --primary: #362822;
+            --primary-light: #523E35;
+            --accent: #C4633E;
+            --accent-hover: #A94F2E;
+            --sage: #4F7760;
+            --sage-hover: #3F614D;
+            --sage-soft: #EEF4F0;
+            --border: #E8DFD2;
+            --text-main: #362822;
+            --text-muted: #6F5E55;
+            --amber: #C96A1B;
+            --zalo: #0068FF;
+            --red: #C44536;
+            --shadow-sm: 0 2px 10px rgba(54, 40, 34, 0.05);
+            --shadow-md: 0 10px 28px rgba(54, 40, 34, 0.09);
+            --radius: 16px;
+            --font-heading: 'Lora', Georgia, serif;
+            --font-body: 'Quicksand', sans-serif;
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-color); color: #2B1E16; }
-        
-        header { background-color: var(--primary); color: #FAF4EB; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        header h1 { font-family: 'Merriweather', serif; font-size: 1.5rem; }
-        .btn-header { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 6px; cursor: pointer; text-decoration: none; font-weight: 600;}
-        .btn-header:hover { background: rgba(255,255,255,0.3); }
-        
-        .main-content { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
-        .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
-        .order-card { background: var(--card-bg); border: 2px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column; animation: slideIn 0.3s ease-out; }
-        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .order-card.done { opacity: 0.6; border-style: dashed; }
-        
-        .order-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed var(--border); padding-bottom: 10px; margin-bottom: 10px; }
-        .queue-number { font-size: 1.8rem; font-weight: 900; color: var(--accent); font-family: 'Merriweather', serif; }
-        .customer-name { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
-        .order-type { font-size: 0.8rem; padding: 4px 8px; border-radius: 12px; font-weight: bold; }
-        .type-dinein { background: #E8F5E9; color: var(--green); }
-        .type-takeaway { background: #FFF3E0; color: var(--amber); }
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.55;
+            min-height: 100vh;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        button:focus-visible, a:focus-visible, input:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
 
-        .order-items { flex-grow: 1; margin-bottom: 15px; font-size: 0.95rem; }
-        .order-item { display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: 600; border-bottom: 1px solid #f0e6d6; padding-bottom: 4px;}
-        .order-footer { text-align: center; margin-top: auto; }
-        .btn-done { width: 100%; padding: 10px; background-color: var(--green); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.2s;}
-        .btn-done:hover { background-color: #1b5e20; }
-        .time-text { font-size: 0.8rem; color: #888; margin-bottom: 8px; display: block; }
+        /* --- BỐ CỤC CHÍNH: NỘI DUNG TRÁI + MENU QUẦY BÊN PHẢI --- */
+        .kitchen-layout {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+            align-items: flex-start;
+        }
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 1.75rem 2rem 3.5rem;
+        }
+        .sidebar {
+            width: 272px;
+            background: var(--card-bg);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.35rem 1rem;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: -4px 0 24px rgba(54, 40, 34, 0.04);
+            z-index: 300;
+        }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(54, 40, 34, 0.48);
+            backdrop-filter: blur(2px);
+            z-index: 290;
+        }
+        .sidebar-backdrop.open { display: block; }
 
-        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(61, 43, 31, 0.85); display: flex; justify-content: center; align-items: center; z-index: 1000; }
-        .login-box { background: var(--card-bg); padding: 2.5rem; border-radius: 12px; width: 360px; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.2); border: 2px solid var(--border); }
-        .login-box h2 { font-family: 'Merriweather', serif; color: var(--primary); margin-bottom: 1.5rem; }
-        .login-box input { width: 100%; padding: 10px; margin-bottom: 1rem; border: 1px solid var(--border); border-radius: 6px; font-family: inherit;}
-        .login-box button { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1rem;}
-        .forgot-pass-link { display: block; text-align: right; font-size: 0.85rem; color: var(--accent); margin-top: -10px; margin-bottom: 15px; font-weight: 600; text-decoration: none; }
-        
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 999; }
-        .modal-content { background: #fff; padding: 2rem; border-radius: 8px; width: 400px; max-width: 90%; }
-        .modal-header { font-family: 'Merriweather', serif; font-size: 1.2rem; color: var(--primary); margin-bottom: 1rem; text-align: left;}
-        .input-group { margin-bottom: 1rem; text-align: left; }
-        .input-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
-        .input-group input { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
-        .btn { padding: 6px 12px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; color: white; font-size: 0.85rem;}
-        .btn-accent { background: var(--accent); }
+        /* --- TIÊU ĐỀ TRANG TĨNH (KHÔNG CÓ THANH MENU NGANG) --- */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .page-title-wrap h1 {
+            font-family: var(--font-heading);
+            font-size: 1.65rem;
+            font-weight: 600;
+            color: var(--primary);
+            line-height: 1.25;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .page-title-wrap p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .page-header-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: var(--sage-soft);
+            border: 1px solid #C6DEC9;
+            color: var(--sage);
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--sage);
+            animation: pulseSage 2s infinite;
+        }
+        @keyframes pulseSage {
+            0% { box-shadow: 0 0 0 0 rgba(79, 119, 96, 0.65); }
+            70% { box-shadow: 0 0 0 6px rgba(79, 119, 96, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(79, 119, 96, 0); }
+        }
+        .mobile-drawer-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 42px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* --- SIDEBAR BÊN PHẢI --- */
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0.15rem 0.45rem 1rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
+        }
+        .sidebar-brand-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+        .sidebar-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            object-fit: cover;
+            background: var(--primary);
+            color: #FAF4EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            border: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+        .sidebar-close-btn {
+            display: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .sidebar-group-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--text-muted);
+            padding: 0.45rem 0.7rem 0.35rem;
+        }
+        .sidebar-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 1rem;
+        }
+        .sidebar-menu a,
+        .sidebar-menu button.nav-item-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            min-height: 42px;
+            border-radius: 12px;
+            color: var(--primary);
+            background: transparent;
+            border: none;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.18s, color 0.18s;
+            text-align: left;
+        }
+        .sidebar-menu a .nav-label,
+        .sidebar-menu button.nav-item-btn .nav-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .sidebar-menu svg { flex-shrink: 0; opacity: 0.85; }
+        .sidebar-menu a:hover,
+        .sidebar-menu button.nav-item-btn:hover {
+            background: var(--surface-soft);
+            color: var(--accent);
+        }
+        .sidebar-menu button.nav-item-btn.active {
+            background: #FBF0EA;
+            color: var(--accent);
+            font-weight: 700;
+            box-shadow: inset -3px 0 0 var(--accent);
+        }
+        .sidebar-menu button.nav-item-btn.action-zalo {
+            background: #FFF6F1;
+            color: var(--accent);
+            border: 1px solid #F2D3C4;
+            font-weight: 700;
+        }
+        .sidebar-menu button.nav-item-btn.action-zalo:hover {
+            background: var(--accent);
+            color: #FFFFFF;
+            border-color: var(--accent);
+        }
+        .nav-counter {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #EFE8DD;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+        .nav-counter.warn { background: #FFF4E6; color: var(--amber); }
+        .nav-counter.on { background: var(--sage-soft); color: var(--sage); }
+        .sidebar-footer {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .btn {
+            padding: 10px 15px;
+            min-height: 42px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            font-size: 0.88rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: opacity 0.18s, transform 0.18s, background-color 0.18s;
+        }
+        .btn:hover { opacity: 0.93; transform: translateY(-1px); }
+        .btn-danger { background: var(--red); }
+
+        /* --- KHU VỰC ĐƠN HÀNG --- */
+        .orders-section {
+            margin-bottom: 2.25rem;
+        }
+        .orders-section:last-child {
+            margin-bottom: 0;
+        }
+        .section-heading {
+            font-family: var(--font-heading);
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .section-heading.muted {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+        .count-pill {
+            font-family: var(--font-body);
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: var(--card-bg);
+            color: var(--accent);
+            border: 1px solid var(--border);
+            padding: 2px 11px;
+            border-radius: 999px;
+            font-variant-numeric: tabular-nums;
+        }
+        .count-pill.sage {
+            color: var(--sage);
+            background: var(--sage-soft);
+            border-color: #C6DEC9;
+        }
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.2rem;
+        }
+        .order-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.3rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            animation: slideIn 0.28s ease-out;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .order-card:hover { box-shadow: var(--shadow-md); }
+        @keyframes slideIn {
+            from { transform: translateY(14px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .order-card.done {
+            opacity: 0.72;
+            border-style: dashed;
+            background: var(--surface-soft);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            border-bottom: 1.5px dashed var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+        }
+        .queue-number {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: var(--font-heading);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+        .customer-name {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 5px;
+        }
+        .order-type {
+            font-size: 0.76rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .type-dinein { background: var(--sage-soft); color: var(--sage); }
+        .type-takeaway { background: #FFF4E6; color: var(--amber); }
+        .type-ship { background: #EBF3FF; color: #1565C0; }
+        .ship-meta {
+            background: var(--surface-soft);
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 0.84rem;
+            line-height: 1.5;
+            color: var(--primary);
+        }
+        .pay-badge {
+            display: inline-block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+        .pay-cod { background: #FFF4E6; color: #B8560B; }
+        .pay-prepaid { background: var(--sage-soft); color: var(--sage); }
+        .voucher-line {
+            font-size: 0.82rem;
+            color: var(--sage);
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .order-items {
+            flex-grow: 1;
+            margin-bottom: 14px;
+            font-size: 0.94rem;
+        }
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-weight: 600;
+            border-bottom: 1px solid #F1EAE0;
+            padding-bottom: 5px;
+        }
+        .order-footer {
+            text-align: center;
+            margin-top: auto;
+        }
+        .btn-done {
+            width: 100%;
+            min-height: 44px;
+            padding: 11px 14px;
+            background-color: var(--sage);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: background-color 0.2s, transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-done:hover { background-color: var(--sage-hover); transform: translateY(-1px); }
+        .time-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            display: block;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- MÀN HÌNH ĐĂNG NHẬP QUẦY BẾP --- */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(54, 40, 34, 0.84);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            z-index: 1200;
+        }
+        .login-box {
+            background: var(--card-bg);
+            padding: 2.35rem 2rem;
+            border-radius: 22px;
+            width: 100%;
+            max-width: 390px;
+            text-align: center;
+            box-shadow: 0 22px 52px rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--border);
+        }
+        .login-logo {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--border);
+            margin-bottom: 12px;
+        }
+        .login-box h2 {
+            font-family: var(--font-heading);
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+        .login-subtitle {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 1.35rem;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 0.9rem;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-soft);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .login-error {
+            display: none;
+            background: #FDF1F0;
+            border: 1px solid #F1B9B3;
+            color: var(--red);
+            border-radius: 10px;
+            padding: 9px 12px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            margin-bottom: 0.9rem;
+            text-align: left;
+        }
+        .login-btn {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px;
+            background: var(--accent);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.98rem;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        .login-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .login-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 12px;
+            line-height: 1.45;
+        }
+        .login-back {
+            display: inline-block;
+            margin-top: 14px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--sage);
+            text-decoration: none;
+        }
+        .login-back:hover { text-decoration: underline; }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            background: var(--surface-soft);
+            border: 1px dashed var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN PHẢI TRÊN MOBILE --- */
+        @media (max-width: 960px) {
+            .main-content { padding: 1.15rem 1rem 2.5rem; }
+            .mobile-drawer-btn { display: inline-flex; }
+            .sidebar {
+                position: fixed;
+                top: 0;
+                right: 0;
+                height: 100vh;
+                width: 280px;
+                max-width: 85vw;
+                transform: translateX(100%);
+                transition: transform 0.25s ease;
+                z-index: 1100;
+                box-shadow: -8px 0 32px rgba(0, 0, 0, 0.18);
+            }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
+        }
+        @media (max-width: 640px) {
+            .orders-grid { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body>
 
-    <!-- Đăng nhập Nhân Viên -->
+    <!-- Đăng nhập Nhân Viên Quầy Bếp -->
     <div id="loginOverlay">
         <div class="login-box">
-            <h2>Đăng Nhập</h2>
-            <input type="text" id="staffUser" placeholder="Tên đăng nhập">
-            <input type="password" id="staffPass" placeholder="Mật khẩu">
-            <a href="#" class="forgot-pass-link" onclick="window.openForgotModal()">Quên mật khẩu?</a>
-            <button onclick="window.loginStaff()">Vào Trang Bếp</button>
-            <a href="index.html" style="display: block; margin-top: 15px; font-size: 0.85rem; color: #7A6B62;">⬅ Quay về trang đặt món</a>
+            <img src="logo.jpg" alt="Mê Đá" class="login-logo" onerror="this.style.display='none'">
+            <h2>Đăng Nhập Quầy Bếp</h2>
+            <p class="login-subtitle">Khu vực tiếp nhận &amp; pha chế đơn hàng trực tiếp</p>
+            <input type="text" id="staffUser" placeholder="Tên nhân viên (tuỳ chọn)" autocomplete="username">
+            <input type="password" id="staffPass" placeholder="Nhập mật khẩu quầy bếp..." autocomplete="current-password" onkeydown="if(event.key==='Enter') window.loginStaff()">
+            <div id="staffLoginErr" class="login-error" role="alert"></div>
+            <button type="button" class="login-btn" onclick="window.loginStaff()">Vào Quầy Pha Chế</button>
+            <p class="login-note">Quên mật khẩu quầy bếp? Vui lòng liên hệ Quản lý cửa hàng để được cấp lại.</p>
+            <a href="index.html" class="login-back">← Quay về Trang Đặt Món</a>
         </div>
     </div>
 
-    <!-- Modal Quên Mật Khẩu -->
-    <div id="modalForgot" class="modal" style="z-index: 1001;">
-        <div class="modal-content">
-            <div class="modal-header">Khôi Phục Mật Khẩu Nhân Viên</div>
-            <div class="input-group">
-                <label>Tên đăng nhập</label>
-                <input type="text" id="fgUser" placeholder="Nhập tên đăng nhập">
-            </div>
-            <div class="input-group">
-                <label>Mã khôi phục</label>
-                <input type="text" id="fgCode" placeholder="Mặc định là: meda">
-            </div>
-            <div class="input-group">
-                <label>Mật khẩu mới</label>
-                <input type="password" id="fgNewPass" placeholder="Nhập mật khẩu mới">
-            </div>
-            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.5rem;">
-                <button class="btn" style="background:#ccc; color:#000;" onclick="window.closeModals()">Hủy</button>
-                <button class="btn btn-accent" onclick="window.processResetPassword()">Đổi mật khẩu</button>
-            </div>
-        </div>
-    </div>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="window.toggleMobileSidebar(false)"></div>
 
-    <header>
-        <h1>👨‍🍳 Quầy Pha Chế <span style="font-size: 0.8rem; background: var(--green); padding: 2px 6px; border-radius: 8px;">LIVE</span></h1>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn-header" style="background: var(--red); border-color: var(--red);" onclick="window.staffPushZaloAlert()">⚠️ Báo Hết NL / Chốt Ca Về Zalo</button>
-            <a href="admin.html" class="btn-header">⚙️ Quản Trị</a>
-            <a href="index.html" class="btn-header" style="background: var(--zalo); border-color: var(--zalo);">🛒 Trang Đặt Hàng</a>
-            <button class="btn-header" onclick="window.logoutStaff()">Đăng Xuất</button>
-        </div>
-    </header>
+    <div class="kitchen-layout">
+        <!-- NỘI DUNG CHÍNH BÊN TRÁI -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title-wrap">
+                    <h1>
+                        <span>Quầy Pha Chế</span>
+                        <span class="live-pill"><span class="live-dot"></span> LIVE</span>
+                    </h1>
+                    <p id="kitchenFilterSubtitle">Hiển thị toàn bộ đơn đang chờ pha chế và 50 đơn hoàn thành gần nhất</p>
+                </div>
+                <div class="page-header-meta">
+                    <button type="button" class="mobile-drawer-btn" id="mobileMenuBtn" onclick="window.toggleMobileSidebar(true)" aria-label="Mở menu quầy pha chế">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                        <span>Menu</span>
+                    </button>
+                </div>
+            </div>
 
-    <div class="main-content">
-        <h2 style="margin-bottom: 1rem; color: var(--primary); font-family: 'Merriweather', serif;">Đơn Hàng Chờ Xử Lý (<span id="pendingCountBadge">0</span>)</h2>
-        <div id="pendingOrdersContainer" class="orders-grid"></div>
+            <section class="orders-section" id="pendingSection">
+                <h2 class="section-heading">
+                    <span>Đơn Hàng Chờ Pha Chế</span>
+                    <span class="count-pill" id="pendingCountMain">0</span>
+                </h2>
+                <div id="pendingOrdersContainer" class="orders-grid"></div>
+            </section>
 
-        <h2 style="margin-top: 3rem; margin-bottom: 1rem; color: #7A6B62; font-family: 'Merriweather', serif;">Đơn Hàng Đã Pha Xong (50 đơn gần nhất)</h2>
-        <div id="completedOrdersContainer" class="orders-grid"></div>
+            <section class="orders-section" id="completedSection">
+                <h2 class="section-heading muted">
+                    <span>Đơn Hàng Đã Pha Xong (50 đơn gần nhất)</span>
+                    <span class="count-pill sage" id="completedCountMain">0</span>
+                </h2>
+                <div id="completedOrdersContainer" class="orders-grid"></div>
+            </section>
+        </main>
+
+        <!-- MENU QUẦY PHA CHẾ BÊN PHẢI -->
+        <aside class="sidebar" id="kitchenSidebar" aria-label="Menu Quầy Pha Chế">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-left">
+                    <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
+                    <div>
+                        <strong style="display:block; font-family:var(--font-heading); font-size:1rem; color:var(--primary);">Mê Đá · Quầy Bếp</strong>
+                        <span style="font-size:0.75rem; color:var(--sage); font-weight:700;">Pha chế trực tiếp</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
+            </div>
+
+            <div class="sidebar-group-label">Bộ Lọc Đơn Hàng</div>
+            <ul class="sidebar-menu" id="kitchenFilterNav">
+                <li>
+                    <button type="button" class="nav-item-btn active" data-filter="all" onclick="window.setKitchenFilter('all')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                            <span>Tất cả đơn</span>
+                        </span>
+                        <span class="nav-counter" id="allCountBadge">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-filter="pending" onclick="window.setKitchenFilter('pending')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Chờ pha chế</span>
+                        </span>
+                        <span class="nav-counter warn" id="pendingCountBadge">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-filter="done" onclick="window.setKitchenFilter('done')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <span>Đã pha xong</span>
+                        </span>
+                        <span class="nav-counter on" id="completedCountBadge">0</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-group-label">Thao Tác Quầy</div>
+            <ul class="sidebar-menu">
+                <li>
+                    <button type="button" class="nav-item-btn action-zalo" onclick="window.toggleMobileSidebar(false); window.staffPushZaloAlert();">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <span>Báo Hết NL / Chốt Ca Zalo</span>
+                        </span>
+                    </button>
+                </li>
+                <li>
+                    <a href="index.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span>Trang Đặt Hàng</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-danger" style="width:100%;" onclick="window.logoutStaff()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span>Đăng Xuất</span>
+                </button>
+            </div>
+        </aside>
     </div>
 
     <!-- TÍCH HỢP FIREBASE REALTIME & NÚT BÁO ZALO NHANH TỪ BẾP -->
     <script type="module">
         import {
             db,
-            readyAdmin as medaReadyAdmin,
-            loginAdmin as medaLogin,
-            logoutAdmin as medaLogout,
+            readyKitchen as medaReadyKitchen,
+            loginKitchen as medaLoginKitchen,
+            logoutKitchen as medaLogoutKitchen,
             callFn,
             getOrderTimeMs,
             getOrderDateKeyVN,
             fmtDateVN,
-            ensureOrderZaloNotified
+            ensureOrderZaloNotified,
+            escapeHtml,
+            calcMaxCups
         } from "./assets/meda.js";
-        import { collection, query, onSnapshot, getDocs, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+        import { collection, query, onSnapshot, getDocs, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
 
         let ordersUnsubscribe = null;
         let cachedOrdersList = [];
+        let activeKitchenFilter = 'all';
         const ordersMap = new Map();
+
+        window.toggleMobileSidebar = function(open) {
+            const sidebar = document.getElementById('kitchenSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            const shouldOpen = typeof open === 'boolean' ? open : !sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', shouldOpen);
+            backdrop.classList.toggle('open', shouldOpen);
+            document.body.style.overflow = shouldOpen ? 'hidden' : '';
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const sidebar = document.getElementById('kitchenSidebar');
+                if (sidebar && sidebar.classList.contains('open')) {
+                    window.toggleMobileSidebar(false);
+                }
+            }
+        });
+
+        window.setKitchenFilter = function(mode) {
+            activeKitchenFilter = (mode === 'pending' || mode === 'done') ? mode : 'all';
+            const pendingSec = document.getElementById('pendingSection');
+            const completedSec = document.getElementById('completedSection');
+            const subtitle = document.getElementById('kitchenFilterSubtitle');
+
+            if (pendingSec) pendingSec.style.display = (activeKitchenFilter === 'done') ? 'none' : 'block';
+            if (completedSec) completedSec.style.display = (activeKitchenFilter === 'pending') ? 'none' : 'block';
+
+            if (subtitle) {
+                const mapText = {
+                    all: 'Hiển thị toàn bộ đơn đang chờ pha chế và 50 đơn hoàn thành gần nhất',
+                    pending: 'Đang lọc: Chỉ hiển thị các đơn hàng đang chờ pha chế',
+                    done: 'Đang lọc: Chỉ hiển thị các đơn hàng đã pha xong gần đây'
+                };
+                subtitle.textContent = mapText[activeKitchenFilter];
+            }
+
+            document.querySelectorAll('#kitchenFilterNav .nav-item-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === activeKitchenFilter);
+            });
+
+            window.toggleMobileSidebar(false);
+        };
+
+        function showStaffLoginError(msg) {
+            const box = document.getElementById('staffLoginErr');
+            if (!box) return;
+            box.textContent = msg || '';
+            box.style.display = msg ? 'block' : 'none';
+        }
 
         // Giải phóng listener khi rời trang để tránh rò rỉ bộ nhớ
         window.addEventListener('beforeunload', () => {
@@ -134,78 +819,90 @@
             }
         });
 
-        // Đăng nhập nhân viên
+        // Khởi động phiên làm việc quầy bếp
         (async function bootStaff() {
             try {
-                const u = await medaReadyAdmin();
+                const u = await medaReadyKitchen();
                 if (u) {
                     document.getElementById('loginOverlay').style.display = 'none';
                     startListeningOrders();
                 }
-            } catch (e) { /* chưa đăng nhập -> hiện màn hình login */ }
+            } catch (_) { /* chưa đăng nhập -> hiện màn hình login */ }
         })();
 
         window.loginStaff = async function() {
             const pass = document.getElementById('staffPass').value;
-            if (!pass) return alert("Vui lòng nhập mật khẩu!");
+            showStaffLoginError('');
+            if (!pass) {
+                showStaffLoginError("Vui lòng nhập mật khẩu quầy bếp!");
+                document.getElementById('staffPass').focus();
+                return;
+            }
             try {
-                await medaLogin(pass);
+                await medaLoginKitchen(pass);
                 document.getElementById('loginOverlay').style.display = 'none';
                 startListeningOrders();
             } catch (e) {
-                alert((e && e.message) ? e.message : "Sai tài khoản hoặc mật khẩu!");
+                showStaffLoginError((e && e.message) ? e.message : "Sai mật khẩu quầy bếp!");
             }
-        }
+        };
 
         window.logoutStaff = function() {
             if (ordersUnsubscribe) {
                 ordersUnsubscribe();
                 ordersUnsubscribe = null;
             }
-            medaLogout();
-        }
-        window.openForgotModal = function() { document.getElementById('modalForgot').style.display = 'flex'; }
-        window.closeModals = function() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
-
-        window.processResetPassword = async function() {
-            const code = (document.getElementById('fgCode').value || '').trim();
-            const newPass = (document.getElementById('fgNewPass').value || '').trim();
-            if (code !== 'meda' && code !== 'meda2026') {
-                return alert('❌ Mã khôi phục không đúng! (Mã mặc định: meda hoặc meda2026)');
-            }
-            if (newPass.length < 6) {
-                return alert('⚠️ Mật khẩu mới phải có ít nhất 6 ký tự!');
-            }
-            const raw = 'meda_admin::' + newPass;
-            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-            const passHash = 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-            await setDoc(doc(db, 'config', 'admin'), { passHash, updatedAt: Date.now() }, { merge: true });
-            window.closeModals();
-            alert('✅ Đã đổi mật khẩu thành công! Hãy đăng nhập lại.');
-        }
+            medaLogoutKitchen();
+        };
 
         function renderOrderCard(order) {
             const dbId = order.id;
             const isDone = order.status === 'Hoàn thành';
-            const typeClass = order.orderType === 'Tại chỗ' ? 'type-dinein' : 'type-takeaway';
+            const isShip = order.orderMode === 'ship' || order.orderType === 'Giao hàng (Ship)';
+            const typeClass = isShip ? 'type-ship' : (order.orderType === 'Tại chỗ' ? 'type-dinein' : 'type-takeaway');
 
             let itemsHtml = '';
             if (order.items && Array.isArray(order.items)) {
                 itemsHtml = order.items.map(item =>
-                    `<div class="order-item"><span>${item.name}</span> <span style="color:var(--accent);">x${item.quantity}</span></div>`
+                    `<div class="order-item"><span>${escapeHtml(item.name)}</span> <span style="color:var(--accent); font-variant-numeric:tabular-nums;">x${item.quantity}</span></div>`
                 ).join('');
             }
+
+            let shipHtml = '';
+            if (isShip) {
+                const isCod = order.paymentMethod === 'cod';
+                const payBadge = isCod
+                    ? `<span class="pay-badge pay-cod">Thu hộ COD: ${Number(order.total || 0).toLocaleString('vi-VN')}đ</span>`
+                    : `<span class="pay-badge pay-prepaid">Đã chuyển khoản trước</span>`;
+                shipHtml = `<div class="ship-meta">
+                    <div><strong>SĐT:</strong> ${escapeHtml(order.customerPhone || 'Chưa có SĐT')}</div>
+                    <div><strong>Địa chỉ:</strong> ${escapeHtml(order.customerAddress || 'Chưa có địa chỉ')}</div>
+                    ${order.customerNote ? `<div><em>Ghi chú: ${escapeHtml(order.customerNote)}</em></div>` : ''}
+                    <div>${payBadge}</div>
+                </div>`;
+            }
+
+            const voucherHtml = order.voucherCode
+                ? `<div class="voucher-line">Voucher ${escapeHtml(order.voucherCode)}: -${Number(order.discountAmount || 0).toLocaleString('vi-VN')}đ (Tổng: ${Number(order.total || 0).toLocaleString('vi-VN')}đ)</div>`
+                : '';
 
             return `
                 <div class="order-card ${isDone ? 'done' : ''}">
                     <div class="order-header">
-                        <div><span class="customer-name">👤 ${order.customerName || 'Khách hàng'}</span><br><span class="order-type ${typeClass}">${order.orderType || 'Mang về'}</span></div>
+                        <div>
+                            <span class="customer-name">${escapeHtml(order.customerName || 'Khách hàng')}</span>
+                            <span class="order-type ${typeClass}">${escapeHtml(order.orderType || 'Mang về')}</span>
+                        </div>
                         <div class="queue-number">#${order.queueNumber || ''}</div>
                     </div>
+                    ${shipHtml}
                     <div class="order-items">${itemsHtml}</div>
+                    ${voucherHtml}
                     <div class="order-footer">
-                        <span class="time-text">🕒 Đặt lúc: ${order.createdAt || 'Vừa xong'}</span>
-                        ${!isDone ? `<button class="btn-done" onclick="window.markAsDone('${dbId}')">✔ Đã Pha Chế Xong</button>` : `<strong style="color: var(--green);">Đã Gọi Khách</strong>`}
+                        <span class="time-text">Đặt lúc: ${escapeHtml(order.createdAt || 'Vừa xong')}</span>
+                        ${!isDone
+                            ? `<button type="button" class="btn-done" onclick="window.markAsDone('${dbId}')">Đã Pha Chế Xong</button>`
+                            : `<strong style="color: var(--sage);">Đã Gọi Khách</strong>`}
                     </div>
                 </div>
             `;
@@ -216,7 +913,6 @@
             const completedContainer = document.getElementById('completedOrdersContainer');
             const ordersList = Array.from(ordersMap.values());
 
-            // Chuẩn hóa sắp xếp mới nhất lên đầu bằng getOrderTimeMs (hỗ trợ cả Timestamp, Number ms, createdAt VN và id ord_<ms>)
             ordersList.sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
             cachedOrdersList = ordersList;
 
@@ -232,17 +928,25 @@
 
             const badgeEl = document.getElementById('pendingCountBadge');
             if (badgeEl) badgeEl.textContent = pendingOrders.length;
+            const pendingMainEl = document.getElementById('pendingCountMain');
+            if (pendingMainEl) pendingMainEl.textContent = pendingOrders.length;
+            const completedBadgeEl = document.getElementById('completedCountBadge');
+            if (completedBadgeEl) completedBadgeEl.textContent = completedOrders.length;
+            const completedMainEl = document.getElementById('completedCountMain');
+            if (completedMainEl) completedMainEl.textContent = completedOrders.length;
+            const allBadgeEl = document.getElementById('allCountBadge');
+            if (allBadgeEl) allBadgeEl.textContent = pendingOrders.length + completedOrders.length;
 
             if (pendingContainer) {
                 pendingContainer.innerHTML = pendingOrders.length
                     ? pendingOrders.map(renderOrderCard).join('')
-                    : '<p style="color:#888; font-style:italic;">Tuyệt vời! Hiện không có đơn hàng nào đang chờ.</p>';
+                    : '<div class="empty-state">Tuyệt vời! Hiện không có đơn hàng nào đang chờ pha chế.</div>';
             }
 
             if (completedContainer) {
                 completedContainer.innerHTML = completedOrders.length
                     ? completedOrders.map(renderOrderCard).join('')
-                    : '<p style="color:#888; font-style:italic;">Chưa có đơn nào hoàn thành.</p>';
+                    : '<div class="empty-state">Chưa có đơn hàng nào hoàn thành.</div>';
             }
         }
 
@@ -273,7 +977,6 @@
 
                 renderOrdersView();
 
-                // Relay dự phòng: nếu đơn mới vừa vào mà chưa gửi Zalo (ví dụ khách đóng tab sớm), Quầy Bếp tự động gửi bù
                 if (!isFirstSnapshot && newlyAddedOrders.length > 0) {
                     newlyAddedOrders.forEach(ord => {
                         ensureOrderZaloNotified(ord, cachedOrdersList);
@@ -286,7 +989,6 @@
         window.markAsDone = async function(dbId) {
             const existing = ordersMap.get(dbId);
             const prevStatus = existing ? existing.status : null;
-            // Optimistic UI update: chuyển trạng thái ngay lập tức (0ms delay)
             if (existing) {
                 existing.status = "Hoàn thành";
                 renderOrdersView();
@@ -300,12 +1002,11 @@
                 }
                 alert("Lỗi khi cập nhật trạng thái đơn!");
             }
-        }
+        };
 
         // Nút cho nhân viên bếp đẩy nhanh báo cáo Hết nguyên liệu / Hết món / Doanh thu ca về Zalo chủ quán
         window.staffPushZaloAlert = async function() {
             try {
-                // Tái sử dụng danh sách đơn đã đồng bộ realtime thay vì tải lại toàn bộ collection orders
                 const [zaloSnap, invSnap, prodSnap] = await Promise.all([
                     getDoc(doc(db, "config", "zalo")),
                     getDocs(collection(db, "inventory")),
@@ -323,16 +1024,8 @@
 
                 const outProds = [];
                 products.forEach(p => {
-                    let maxCups = Infinity;
-                    if (!p.recipe || p.recipe.length === 0) maxCups = 999;
-                    else {
-                        p.recipe.forEach(ri => {
-                            const inv = inventory.find(i => i.id === ri.ingId);
-                            if (!inv || inv.quantity < ri.amount) maxCups = 0;
-                            else maxCups = Math.min(maxCups, Math.floor(inv.quantity / ri.amount));
-                        });
-                    }
-                    if (maxCups === 0 || maxCups === Infinity) outProds.push(`- 🚫 ${p.name}: HẾT MÓN (0 ly)`);
+                    const maxCups = calcMaxCups(p, inventory);
+                    if (maxCups === 0) outProds.push(`- 🚫 ${p.name}: HẾT MÓN (0 ly)`);
                 });
 
                 const now = new Date();
@@ -398,7 +1091,7 @@
             } catch (e) {
                 alert("Lỗi khi tạo báo cáo Zalo từ Quầy Bếp!");
             }
-        }
+        };
     </script>
 </body>
 </html>

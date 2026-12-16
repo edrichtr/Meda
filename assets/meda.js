@@ -48,12 +48,14 @@ export const db = initFastFirestore(app);
 export const auth = getAuth(app);
 
 const DEFAULT_ADMIN_PASS = "meda2026";
+const DEFAULT_KITCHEN_PASS = "bep2026";
 const ADMIN_SESSION_KEY = "meda_admin_authenticated";
 const ADMIN_HASH_KEY = "meda_admin_pass_hash";
+const KITCHEN_SESSION_KEY = "meda_kitchen_authenticated";
 
 // Băm SHA-256 cho mật khẩu
-export async function sha256Pass(text) {
-    const raw = "meda_admin::" + String(text || "").trim();
+export async function sha256Pass(text, prefix = "meda_admin::") {
+    const raw = String(prefix || "meda_admin::") + String(text || "").trim();
     try {
         if (window.crypto && crypto.subtle && crypto.subtle.digest) {
             const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
@@ -212,13 +214,31 @@ export async function ready() {
     return (await authReadyPromise) || auth.currentUser || { uid: "anon-spark-user" };
 }
 
+export function isAdminSession() {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
+}
+
 export async function readyAdmin() {
     await ready();
-    const isLogged = sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
-    if (!isLogged) {
+    if (!isAdminSession()) {
         throw new Error("Vui lòng đăng nhập quản trị.");
     }
-    return { uid: "admin", admin: true };
+    return { uid: "admin", role: "admin", admin: true };
+}
+
+export async function readyKitchen() {
+    await ready();
+    const isAdmin = isAdminSession();
+    const isKitchen = sessionStorage.getItem(KITCHEN_SESSION_KEY) === "true";
+    if (!isAdmin && !isKitchen) {
+        throw new Error("Vui lòng đăng nhập quầy bếp.");
+    }
+    return {
+        uid: isAdmin ? "admin" : "kitchen",
+        role: isAdmin ? "admin" : "kitchen",
+        admin: isAdmin,
+        kitchen: true
+    };
 }
 
 export async function loginAdmin(password) {
@@ -249,10 +269,52 @@ export async function loginAdmin(password) {
 
     sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
     sessionStorage.setItem(ADMIN_HASH_KEY, inputHash);
-    return { uid: "admin", admin: true };
+    return { uid: "admin", role: "admin", admin: true };
+}
+
+export async function loginKitchen(password) {
+    const pass = String(password || "").trim();
+    if (!pass) throw new Error("Vui lòng nhập mật khẩu quầy bếp!");
+    await ready();
+
+    const inputHash = await sha256Pass(pass, "meda_kitchen::");
+    const kitchenRef = doc(db, "config", "kitchen");
+    const snap = await getDoc(kitchenRef).catch(() => null);
+
+    if (snap && snap.exists() && snap.data().passHash) {
+        const savedHash = snap.data().passHash;
+        const savedPlain = snap.data().password;
+        if (inputHash !== savedHash && pass !== savedPlain) {
+            throw new Error("Sai mật khẩu quầy bếp! Vui lòng kiểm tra lại.");
+        }
+    } else {
+        if (pass !== DEFAULT_KITCHEN_PASS) {
+            throw new Error(`Sai mật khẩu quầy bếp! (Mật khẩu mặc định là: ${DEFAULT_KITCHEN_PASS})`);
+        }
+        await setDoc(kitchenRef, {
+            passHash: inputHash,
+            updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+    }
+
+    // Luồng Quầy Bếp tuyệt đối không cấp quyền Admin
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    sessionStorage.removeItem(ADMIN_HASH_KEY);
+    sessionStorage.removeItem("meda_zalo_unlocked");
+    sessionStorage.setItem(KITCHEN_SESSION_KEY, "true");
+    return { uid: "kitchen", role: "kitchen", admin: false, kitchen: true };
 }
 
 export function logoutAdmin() {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    sessionStorage.removeItem(ADMIN_HASH_KEY);
+    sessionStorage.removeItem(KITCHEN_SESSION_KEY);
+    sessionStorage.removeItem("meda_zalo_unlocked");
+    window.location.reload();
+}
+
+export function logoutKitchen() {
+    sessionStorage.removeItem(KITCHEN_SESSION_KEY);
     sessionStorage.removeItem(ADMIN_SESSION_KEY);
     sessionStorage.removeItem(ADMIN_HASH_KEY);
     sessionStorage.removeItem("meda_zalo_unlocked");
@@ -267,6 +329,20 @@ export async function changeAdminPassword(oldPass, newPass) {
         updatedAt: Date.now()
     }, { merge: true });
     sessionStorage.setItem(ADMIN_HASH_KEY, newHash);
+    return { ok: true };
+}
+
+export async function changeKitchenPassword(newPass) {
+    await readyAdmin();
+    const clean = String(newPass || "").trim();
+    if (clean.length < 6) {
+        throw new Error("Mật khẩu quầy bếp mới phải có ít nhất 6 ký tự!");
+    }
+    const newHash = await sha256Pass(clean, "meda_kitchen::");
+    await setDoc(doc(db, "config", "kitchen"), {
+        passHash: newHash,
+        updatedAt: Date.now()
+    }, { merge: true });
     return { ok: true };
 }
 
@@ -414,15 +490,275 @@ export async function sendMessageToZalo(text, type = "notification", extraData =
     return { ok: false, reason: "Phương thức Zalo không hợp lệ.", message: safeText };
 }
 
-export function calcMaxCups(product, inventory) {
-    if (!product || !product.recipe || product.recipe.length === 0) return 999;
-    let maxCups = Infinity;
-    product.recipe.forEach(ri => {
-        const inv = inventory.find(i => i.id === ri.ingId);
-        if (!inv || Number(inv.quantity) < Number(ri.amount)) maxCups = 0;
-        else maxCups = Math.min(maxCups, Math.floor(Number(inv.quantity) / Number(ri.amount)));
+export function escapeHtml(value) {
+    if (value == null) return "";
+    return String(value).replace(/[&<>"']/g, function(ch) {
+        switch (ch) {
+            case "&": return "&amp;";
+            case "<": return "&lt;";
+            case ">": return "&gt;";
+            case '"': return "&quot;";
+            case "'": return "&#39;";
+            default: return ch;
+        }
     });
+}
+
+export function normalizePhoneVN(phone) {
+    let cleaned = String(phone || "").replace(/[\s.\-()]/g, "");
+    if (cleaned.startsWith("+84")) cleaned = "0" + cleaned.slice(3);
+    else if (cleaned.startsWith("84") && cleaned.length >= 10) cleaned = "0" + cleaned.slice(2);
+    return cleaned;
+}
+
+export function isValidPhoneVN(phone) {
+    const p = normalizePhoneVN(phone);
+    return /^0[0-9]{8,10}$/.test(p);
+}
+
+export function formatPaymentMethodLabel(paymentMethod, orderMode) {
+    if (paymentMethod === "cod") return "Thanh toán khi nhận hàng (COD)";
+    if (paymentMethod === "prepaid") return "Thanh toán trước (Chuyển khoản / QR)";
+    if (orderMode === "ship") return "Thanh toán trước (Chuyển khoản / QR)";
+    return "Chuyển khoản / QR tại quán";
+}
+
+export function calcMaxCups(product, inventory) {
+    if (!product || !Array.isArray(product.recipe) || product.recipe.length === 0) return 999;
+    const validRecipe = product.recipe.filter(ri => ri && ri.ingId && Number(ri.amount) > 0);
+    if (validRecipe.length === 0) return 999;
+    let maxCups = Infinity;
+    for (const ri of validRecipe) {
+        const inv = Array.isArray(inventory) ? inventory.find(i => i.id === ri.ingId) : null;
+        const have = inv ? Number(inv.quantity) : 0;
+        const need = Number(ri.amount);
+        if (!inv || !Number.isFinite(have) || have < need) return 0;
+        maxCups = Math.min(maxCups, Math.floor(have / need));
+    }
     return maxCups === Infinity ? 0 : maxCups;
+}
+
+export function buildRemainingInventory(inventory, cart = [], excludeProductId = null) {
+    const cloned = (Array.isArray(inventory) ? inventory : []).map(i => ({
+        ...i,
+        quantity: Number(i.quantity) || 0
+    }));
+    const invMap = new Map(cloned.map(i => [i.id, i]));
+    (Array.isArray(cart) ? cart : []).forEach(item => {
+        if (!item || (excludeProductId && item.id === excludeProductId)) return;
+        const qty = Math.max(0, Number(item.quantity) || 0);
+        if (!qty || !Array.isArray(item.recipe)) return;
+        item.recipe.forEach(ri => {
+            if (!ri || !ri.ingId || Number(ri.amount) <= 0) return;
+            const inv = invMap.get(ri.ingId);
+            if (inv) {
+                inv.quantity = Math.max(0, inv.quantity - Number(ri.amount) * qty);
+            }
+        });
+    });
+    return cloned;
+}
+
+export function getAvailableToAdd(product, inventory, cart = []) {
+    if (!product) return 0;
+    const cartItem = (Array.isArray(cart) ? cart : []).find(i => i.id === product.id);
+    const cartQty = cartItem ? Math.max(0, Number(cartItem.quantity) || 0) : 0;
+    const validRecipe = Array.isArray(product.recipe)
+        ? product.recipe.filter(ri => ri && ri.ingId && Number(ri.amount) > 0)
+        : [];
+    if (validRecipe.length === 0) {
+        return Math.max(0, 99 - cartQty);
+    }
+    const remainingInv = buildRemainingInventory(inventory, cart);
+    const morePossible = calcMaxCups(product, remainingInv);
+    return Math.max(0, Math.min(99 - cartQty, morePossible));
+}
+
+export function getMaxAllowedInCart(product, inventory, cart = []) {
+    if (!product) return 0;
+    const validRecipe = Array.isArray(product.recipe)
+        ? product.recipe.filter(ri => ri && ri.ingId && Number(ri.amount) > 0)
+        : [];
+    if (validRecipe.length === 0) return 99;
+    const invWithoutThis = buildRemainingInventory(inventory, cart, product.id);
+    return Math.max(0, Math.min(99, calcMaxCups(product, invWithoutThis)));
+}
+
+export function validateCartStock(cart = [], inventory = []) {
+    const items = Array.isArray(cart) ? cart : [];
+    const invList = Array.isArray(inventory) ? inventory : [];
+    const invMap = new Map(invList.map(i => [i.id, i]));
+    const neededMap = new Map();
+
+    items.forEach(item => {
+        if (!item) return;
+        const qty = Math.max(0, Number(item.quantity) || 0);
+        if (!qty || !Array.isArray(item.recipe)) return;
+        item.recipe.forEach(ri => {
+            if (!ri || !ri.ingId || Number(ri.amount) <= 0) return;
+            neededMap.set(ri.ingId, (neededMap.get(ri.ingId) || 0) + Number(ri.amount) * qty);
+        });
+    });
+
+    const shortages = [];
+    neededMap.forEach((needed, ingId) => {
+        const inv = invMap.get(ingId);
+        const available = inv ? (Number(inv.quantity) || 0) : 0;
+        if (!inv || available < needed) {
+            shortages.push({
+                ingId,
+                ingName: (inv && inv.name) ? inv.name : ingId,
+                unit: (inv && inv.unit) ? inv.unit : "",
+                needed,
+                available
+            });
+        }
+    });
+
+    const overLimitProductIds = [];
+    items.forEach(item => {
+        const qty = Math.max(0, Number(item.quantity) || 0);
+        const maxAllowed = getMaxAllowedInCart(item, invList, items);
+        if (qty > maxAllowed) {
+            overLimitProductIds.push(item.id);
+        }
+    });
+
+    return {
+        ok: shortages.length === 0 && overLimitProductIds.length === 0,
+        shortages,
+        overLimitProductIds
+    };
+}
+
+export function parseEventFallbackVoucher(eventCfg, code) {
+    if (!eventCfg || !code) return null;
+    const isEventEnabled = Boolean(eventCfg.isActive || eventCfg.sectionActive || eventCfg.popupActive);
+    const evCode = String(eventCfg.promoCode || "").trim().toUpperCase();
+    if (!isEventEnabled || !evCode || evCode !== code) return null;
+
+    let type = eventCfg.promoDiscountType === "fixed" ? "fixed" : (eventCfg.promoDiscountType === "percent" ? "percent" : "");
+    let value = Number(eventCfg.promoDiscountValue) || 0;
+
+    if (!type || value <= 0) {
+        const hint = `${eventCfg.offerHighlight || ""} ${eventCfg.desc || ""} ${evCode}`;
+        const pctMatch = hint.match(/(\d{1,2})\s*%/);
+        const kMatch = hint.match(/(\d+)\s*[kK]\b/);
+        if (pctMatch) {
+            type = "percent";
+            value = Number(pctMatch[1]);
+        } else if (kMatch) {
+            type = "fixed";
+            value = Number(kMatch[1]) * 1000;
+        } else {
+            type = "fixed";
+            value = 0;
+        }
+    }
+
+    return {
+        code: evCode,
+        type,
+        value,
+        maxDiscount: Number(eventCfg.promoMaxDiscount) || 0,
+        minOrder: Number(eventCfg.promoMinOrder) || 0,
+        usageLimit: 0,
+        usedCount: 0,
+        expiresAt: eventCfg.countdownEnd || "",
+        active: true,
+        description: eventCfg.offerHighlight || eventCfg.title || `Ưu đãi sự kiện ${evCode}`,
+        isEventTag: value <= 0
+    };
+}
+
+export function evaluateVoucher(voucher, subtotal, nowMs = Date.now()) {
+    const cleanSub = Math.max(0, Number(subtotal) || 0);
+    if (!voucher || !voucher.code) {
+        return { valid: false, code: "", discount: 0, finalTotal: cleanSub, reason: "Mã voucher không tồn tại." };
+    }
+    const code = String(voucher.code).trim().toUpperCase();
+    if (voucher.active === false) {
+        return { valid: false, code, discount: 0, finalTotal: cleanSub, reason: "Mã voucher này đã tạm ngưng áp dụng." };
+    }
+    if (voucher.expiresAt) {
+        const expStr = String(voucher.expiresAt).trim();
+        let expMs = NaN;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(expStr)) {
+            expMs = new Date(`${expStr}T23:59:59+07:00`).getTime();
+        } else {
+            expMs = new Date(expStr).getTime();
+        }
+        if (Number.isFinite(expMs) && nowMs > expMs) {
+            return { valid: false, code, discount: 0, finalTotal: cleanSub, reason: "Mã voucher đã hết hạn sử dụng." };
+        }
+    }
+    const usageLimit = Number(voucher.usageLimit) || 0;
+    const usedCount = Number(voucher.usedCount) || 0;
+    if (usageLimit > 0 && usedCount >= usageLimit) {
+        return { valid: false, code, discount: 0, finalTotal: cleanSub, reason: "Mã voucher đã hết lượt sử dụng." };
+    }
+    const minOrder = Number(voucher.minOrder) || 0;
+    if (minOrder > 0 && cleanSub < minOrder) {
+        return {
+            valid: false,
+            code,
+            discount: 0,
+            finalTotal: cleanSub,
+            reason: `Đơn tối thiểu ${minOrder.toLocaleString("vi-VN")}đ mới dùng được mã này.`
+        };
+    }
+
+    const type = voucher.type === "percent" ? "percent" : "fixed";
+    const value = Math.max(0, Number(voucher.value) || 0);
+    let discount = 0;
+    if (type === "percent") {
+        discount = Math.floor(cleanSub * Math.min(100, value) / 100);
+        const maxDiscount = Number(voucher.maxDiscount) || 0;
+        if (maxDiscount > 0) discount = Math.min(discount, maxDiscount);
+    } else {
+        discount = Math.floor(value);
+    }
+    discount = Math.min(cleanSub, Math.max(0, discount));
+
+    return {
+        valid: true,
+        code,
+        type,
+        value,
+        discount,
+        finalTotal: Math.max(0, cleanSub - discount),
+        description: voucher.description || "",
+        isEventTag: Boolean(voucher.isEventTag) || discount === 0,
+        reason: ""
+    };
+}
+
+export async function lookupAndEvaluateVoucher(rawCode, subtotal) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (!code) {
+        return { valid: false, code: "", discount: 0, finalTotal: Math.max(0, Number(subtotal) || 0), reason: "Vui lòng nhập mã voucher.", voucherDocExists: false };
+    }
+    const vSnap = await getDoc(doc(db, "vouchers", code)).catch(() => null);
+    if (vSnap && vSnap.exists()) {
+        const res = evaluateVoucher({ ...vSnap.data(), code: vSnap.id }, subtotal);
+        return { ...res, voucherDocExists: true };
+    }
+    const evSnap = await getDoc(doc(db, "config", "event")).catch(() => null);
+    if (evSnap && evSnap.exists()) {
+        const fallback = parseEventFallbackVoucher(evSnap.data(), code);
+        if (fallback) {
+            const res = evaluateVoucher(fallback, subtotal);
+            return { ...res, voucherDocExists: false };
+        }
+    }
+    return {
+        valid: false,
+        code,
+        discount: 0,
+        finalTotal: Math.max(0, Number(subtotal) || 0),
+        reason: `Mã "${code}" không tồn tại hoặc chưa được kích hoạt.`,
+        voucherDocExists: false
+    };
 }
 
 async function generateStockAlertMessage() {
@@ -550,18 +886,43 @@ export function formatIncomingOrderZaloMessage(orderData, dailyStats = null, sto
         : "  • (Không rõ món)";
 
     const todayStr = orderData.dateKey || getOrderDateKeyVN(orderData) || fmtDateVN();
+    const isShip = orderData.orderMode === "ship" || orderData.orderType === "Giao hàng (Ship)";
+    const titlePrefix = isShip ? "🛵 [MÊ ĐÁ] ĐƠN SHIP MỚI" : "🛎️ [MÊ ĐÁ] ĐƠN HÀNG MỚI";
     const lines = [
-        `🛎️ [MÊ ĐÁ] ĐƠN HÀNG MỚI #${String(orderData.queueNumber || 1).padStart(2, "0")}`,
+        `${titlePrefix} #${String(orderData.queueNumber || 1).padStart(2, "0")}`,
         `🧾 Mã đơn: #${orderData.orderId || orderData.id}`,
         `🕒 Thời gian: ${orderData.createdAt || fmtDateTimeVN()}`,
         `👤 Khách hàng: ${orderData.customerName || "Khách hàng"}`,
-        `🏷️ Hình thức: ${orderData.orderType || "Tại chỗ"}`,
+        `🏷️ Hình thức: ${orderData.orderType || (isShip ? "Giao hàng (Ship)" : "Tại chỗ")}`
+    ];
+
+    if (isShip) {
+        lines.push(`📞 SĐT: ${orderData.customerPhone || "Chưa có"}`);
+        lines.push(`📍 Địa chỉ: ${orderData.customerAddress || "Chưa có"}`);
+        if (orderData.customerNote) {
+            lines.push(`📝 Ghi chú: ${orderData.customerNote}`);
+        }
+        lines.push(`💳 Thanh toán: ${formatPaymentMethodLabel(orderData.paymentMethod, orderData.orderMode)}`);
+    }
+
+    lines.push(
         `------------------------`,
         `🧋 CHI TIẾT MÓN ĐẶT (${totalOrderCups} ly):`,
-        itemLines,
-        `💰 TỔNG THANH TOÁN: ${Number(orderData.total || 0).toLocaleString("vi-VN")} VNĐ`,
+        itemLines
+    );
+
+    if (orderData.voucherCode) {
+        const sub = Number(orderData.subtotal != null ? orderData.subtotal : orderData.total) || 0;
+        const disc = Number(orderData.discountAmount) || 0;
+        lines.push(`💵 Tạm tính: ${sub.toLocaleString("vi-VN")} VNĐ`);
+        lines.push(`🎟️ Voucher (${orderData.voucherCode}): -${disc.toLocaleString("vi-VN")} VNĐ`);
+    }
+
+    const totalLabel = orderData.paymentMethod === "cod" ? "💰 THU HỘ (COD)" : "💰 TỔNG THANH TOÁN";
+    lines.push(
+        `${totalLabel}: ${Number(orderData.total || 0).toLocaleString("vi-VN")} VNĐ`,
         `📌 Trạng thái: ${orderData.status || "Chờ pha chế"}`
-    ];
+    );
 
     if (dailyStats && Number.isFinite(dailyStats.dailyRevenue)) {
         lines.push(
@@ -844,11 +1205,38 @@ export async function callFn(name, payload = {}) {
             return { summaryHour: cfg.summaryHour, nowHour, sent, errors };
         }
 
+        case "validateVoucher": {
+            return await lookupAndEvaluateVoucher(payload.code, Number(payload.subtotal || 0));
+        }
+
         case "placeOrder": {
             const rawItems = Array.isArray(payload.items) ? payload.items : [];
             if (!rawItems.length) throw new Error("Giỏ hàng trống!");
 
-            // 1. Tận dụng cache menu hoặc chỉ đọc đúng các sản phẩm trong đơn hàng
+            const orderMode = payload.orderMode === "ship" ? "ship" : "tai_cho";
+            const customerName = String(payload.customerName || "").trim();
+            if (!customerName) throw new Error("Vui lòng nhập họ tên khách hàng!");
+
+            let customerPhone = "";
+            let customerAddress = "";
+            let customerNote = String(payload.customerNote || "").trim().slice(0, 250);
+            let orderType = payload.orderType === "Mang về" ? "Mang về" : "Tại chỗ";
+            let paymentMethod = "qr";
+
+            if (orderMode === "ship") {
+                customerPhone = normalizePhoneVN(payload.customerPhone || "");
+                customerAddress = String(payload.customerAddress || "").trim().slice(0, 300);
+                if (!isValidPhoneVN(customerPhone)) {
+                    throw new Error("Số điện thoại giao hàng không hợp lệ (VD: 0912345678).");
+                }
+                if (customerAddress.length < 5) {
+                    throw new Error("Vui lòng nhập đầy đủ địa chỉ giao hàng.");
+                }
+                paymentMethod = payload.paymentMethod === "cod" ? "cod" : "prepaid";
+                orderType = "Giao hàng (Ship)";
+            }
+
+            // 1. Đọc sản phẩm từ Firestore để tính giá & công thức chính xác
             const uniqueProdIds = [...new Set(rawItems.map(i => String(i.id || "").trim()).filter(Boolean))];
             const prodDocSnaps = await Promise.all(
                 uniqueProdIds.map(id => getDoc(doc(db, "products", id)).catch(() => null))
@@ -863,83 +1251,133 @@ export async function callFn(name, payload = {}) {
                 }
             });
 
-            let calculatedTotal = 0;
+            let subtotal = 0;
             let totalOrderCups = 0;
             const verifiedItems = [];
             const usedIngredients = {};
 
             for (const item of rawItems) {
                 const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+                if (qty > 99) throw new Error("Số lượng mỗi món không được vượt quá 99 ly.");
                 const dbProd = productsMap[item.id];
-                const price = dbProd ? Number(dbProd.price || 0) : Number(item.price || 0);
-                const name = dbProd ? dbProd.name : (item.name || "Món nước");
+                if (!dbProd) {
+                    throw new Error(`Món "${item.name || item.id}" hiện không còn được bán.`);
+                }
+                const price = Number(dbProd.price || 0);
+                const name = dbProd.name || item.name || "Món nước";
 
-                calculatedTotal += price * qty;
+                subtotal += price * qty;
                 totalOrderCups += qty;
                 verifiedItems.push({ id: item.id, name, price, quantity: qty });
 
-                const recipe = (dbProd && Array.isArray(dbProd.recipe))
+                const recipe = Array.isArray(dbProd.recipe)
                     ? dbProd.recipe
                     : (Array.isArray(item.recipe) ? item.recipe : []);
                 recipe.forEach(ri => {
-                    if (ri && ri.ingId) {
-                        usedIngredients[ri.ingId] = (usedIngredients[ri.ingId] || 0) + Number(ri.amount || 0) * qty;
+                    if (ri && ri.ingId && Number(ri.amount) > 0) {
+                        usedIngredients[ri.ingId] = (usedIngredients[ri.ingId] || 0) + Number(ri.amount) * qty;
                     }
                 });
             }
 
-            // 2. Chạy song song: đọc nguyên liệu cần trừ + Transaction cấp số thứ tự & cộng dồn lũy kế ngày (1 RTT)
+            if (totalOrderCups > 99) throw new Error("Đơn quá lớn (tối đa 99 ly), vui lòng chia nhỏ.");
+
+            // 2. Kiểm tra tồn kho TRƯỚC khi cấp số thứ tự & tạo đơn
             const usedIngIds = Object.keys(usedIngredients);
+            const ingSnaps = await Promise.all(
+                usedIngIds.map(ingId => getDoc(doc(db, "inventory", ingId)).catch(() => null))
+            );
+
+            for (let idx = 0; idx < usedIngIds.length; idx++) {
+                const ingId = usedIngIds[idx];
+                const snap = ingSnaps[idx];
+                const needed = usedIngredients[ingId];
+                const ingData = (snap && snap.exists()) ? snap.data() : null;
+                const curQty = ingData ? (Number(ingData.quantity) || 0) : 0;
+                const ingName = (ingData && ingData.name) ? ingData.name : ingId;
+                const unit = (ingData && ingData.unit) ? ingData.unit : "";
+                if (!ingData || curQty < needed) {
+                    throw new Error(
+                        `Món bạn chọn không đủ nguyên liệu "${ingName}" (còn ${curQty} ${unit}, cần ${needed} ${unit}). Vui lòng điều chỉnh lại giỏ hàng!`
+                    );
+                }
+            }
+
+            // 3. Kiểm tra & áp dụng Voucher (nếu có)
+            const rawVoucherCode = String(payload.voucherCode || "").trim().toUpperCase();
+            let voucherCode = "";
+            let discountAmount = 0;
+            let voucherDocExists = false;
+            if (rawVoucherCode) {
+                const vRes = await lookupAndEvaluateVoucher(rawVoucherCode, subtotal);
+                if (!vRes.valid) {
+                    throw new Error("Voucher không hợp lệ: " + (vRes.reason || "Không thể áp dụng."));
+                }
+                voucherCode = vRes.code;
+                discountAmount = vRes.discount;
+                voucherDocExists = Boolean(vRes.voucherDocExists);
+            }
+            const calculatedTotal = Math.max(0, subtotal - discountAmount);
+
+            // 4. Transaction cấp số thứ tự & cộng dồn lũy kế ngày
             const todayStr = fmtDateVN();
             const queueRef = doc(db, "config", "queue");
+            const queueStats = await runTransaction(db, async (tx) => {
+                const qDoc = await tx.get(queueRef);
+                let nextNum = 1;
+                let dailyOrders = 1;
+                let dailyRevenue = calculatedTotal;
+                let dailyCups = totalOrderCups;
 
-            const [ingSnaps, queueStats] = await Promise.all([
-                Promise.all(usedIngIds.map(ingId => getDoc(doc(db, "inventory", ingId)).catch(() => null))),
-                runTransaction(db, async (tx) => {
-                    const qDoc = await tx.get(queueRef);
-                    let nextNum = 1;
-                    let dailyOrders = 1;
-                    let dailyRevenue = calculatedTotal;
-                    let dailyCups = totalOrderCups;
-
-                    if (qDoc.exists()) {
-                        const qData = qDoc.data();
-                        if (qData.date === todayStr) {
-                            nextNum = (Number(qData.current) || 0) + 1;
-                            dailyOrders = (Number(qData.dailyOrders) || Number(qData.current) || 0) + 1;
-                            dailyRevenue = (Number(qData.dailyRevenue) || 0) + calculatedTotal;
-                            dailyCups = (Number(qData.dailyCups) || 0) + totalOrderCups;
-                        }
+                if (qDoc.exists()) {
+                    const qData = qDoc.data();
+                    if (qData.date === todayStr) {
+                        nextNum = (Number(qData.current) || 0) + 1;
+                        dailyOrders = (Number(qData.dailyOrders) || Number(qData.current) || 0) + 1;
+                        dailyRevenue = (Number(qData.dailyRevenue) || 0) + calculatedTotal;
+                        dailyCups = (Number(qData.dailyCups) || 0) + totalOrderCups;
                     }
+                }
 
-                    const nextState = {
-                        date: todayStr,
-                        current: nextNum,
-                        dailyOrders,
-                        dailyRevenue,
-                        dailyCups,
-                        updatedAt: Date.now()
-                    };
-                    tx.set(queueRef, nextState, { merge: true });
-                    return nextState;
-                }).catch(() => ({
-                    current: Math.floor(100 + Math.random() * 900),
-                    dailyOrders: 1,
-                    dailyRevenue: calculatedTotal,
-                    dailyCups: totalOrderCups
-                }))
-            ]);
+                const nextState = {
+                    date: todayStr,
+                    current: nextNum,
+                    dailyOrders,
+                    dailyRevenue,
+                    dailyCups,
+                    updatedAt: Date.now()
+                };
+                tx.set(queueRef, nextState, { merge: true });
+                return nextState;
+            }).catch(() => ({
+                current: Math.floor(100 + Math.random() * 900),
+                dailyOrders: 1,
+                dailyRevenue: calculatedTotal,
+                dailyCups: totalOrderCups
+            }));
 
             const queueNumber = queueStats.current;
             const nowMs = Date.now();
             const createdAt = fmtDateTimeVN(new Date(nowMs));
             const orderDocId = "ord_" + nowMs;
+            const paymentStatus = paymentMethod === "cod"
+                ? "Chưa thanh toán (COD)"
+                : (calculatedTotal === 0 ? "Miễn phí (Voucher)" : "Đã chuyển khoản / Chờ đối soát");
 
             const orderData = {
                 orderId: payload.orderId || orderDocId,
-                customerName: payload.customerName || "Khách hàng",
-                orderType: payload.orderType || "Tại chỗ",
+                customerName,
+                customerPhone,
+                customerAddress,
+                customerNote,
+                orderMode,
+                orderType,
+                paymentMethod,
+                paymentStatus,
                 items: verifiedItems,
+                subtotal,
+                voucherCode,
+                discountAmount,
                 total: calculatedTotal,
                 queueNumber,
                 status: "Chờ pha chế",
@@ -950,7 +1388,7 @@ export async function callFn(name, payload = {}) {
                 zaloNotified: false
             };
 
-            // 3. Gom toàn bộ thao tác ghi (đơn hàng + trừ kho + cộng doanh thu nguyên tử bằng increment) vào 1 Batch
+            // 5. Ghi đơn hàng + trừ kho + cộng doanh thu + tăng lượt dùng voucher vào 1 Batch
             const batch = writeBatch(db);
             batch.set(doc(db, "orders", orderDocId), orderData);
 
@@ -975,16 +1413,35 @@ export async function callFn(name, payload = {}) {
                 totalRevenue: increment(calculatedTotal)
             }, { merge: true });
 
+            if (voucherCode && voucherDocExists) {
+                batch.set(doc(db, "vouchers", voucherCode), {
+                    usedCount: increment(1)
+                }, { merge: true });
+            }
+
             // Đánh dấu đã xử lý trên máy hiện tại để tránh gửi trùng
             processedOrderZaloIds.add(orderDocId);
 
-            // Chạy song song commit Batch + bắn thông báo Zalo keepalive để giảm độ trễ về 0ms
-            await Promise.all([
+            // Chạy song song commit Batch + bắn thông báo Zalo keepalive
+            const [, zaloRes] = await Promise.all([
                 batch.commit(),
                 dispatchIncomingOrderZalo(orderDocId, { ...orderData, id: orderDocId }, queueStats, stockAlerts)
             ]);
 
-            return { ok: true, total: calculatedTotal, queueNumber, orderId: orderData.orderId };
+            return {
+                ok: true,
+                subtotal,
+                discountAmount,
+                voucherCode,
+                total: calculatedTotal,
+                queueNumber,
+                orderId: orderData.orderId,
+                orderMode,
+                orderType,
+                paymentMethod,
+                paymentStatus,
+                zaloOk: Boolean(zaloRes && zaloRes.ok)
+            };
         }
 
         default:
@@ -994,10 +1451,15 @@ export async function callFn(name, payload = {}) {
 
 // Gắn dự phòng vào window để tương thích mọi nơi
 if (typeof window !== "undefined") {
+    window.medaIsAdminSession = isAdminSession;
     window.medaReadyAdmin = readyAdmin;
+    window.medaReadyKitchen = readyKitchen;
     window.medaLogin = loginAdmin;
+    window.medaLoginKitchen = loginKitchen;
     window.medaLogout = logoutAdmin;
+    window.medaLogoutKitchen = logoutKitchen;
     window.medaChangePassword = changeAdminPassword;
+    window.medaChangeKitchenPassword = changeKitchenPassword;
     window.medaCallFn = callFn;
     window.medaGetOrderTimeMs = getOrderTimeMs;
     window.medaGetOrderDateKeyVN = getOrderDateKeyVN;
