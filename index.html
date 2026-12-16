@@ -559,13 +559,6 @@
             .event-spotlight-card { padding: 1.5rem 1.25rem; }
             .ev-main-title { font-size: 1.55rem; }
         }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation: none !important;
-                transition: none !important;
-                scroll-behavior: auto !important;
-            }
-        }
     </style>
 </head>
 <body>
@@ -808,11 +801,9 @@
 
     <!-- SCRIPT TẠO LÁ RƠI & RÙA BÒ TRÊN VIỀN CHỮ, LOGO, KHUNG ẢNH -->
     <script>
-        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
         // 1. Tạo lá rơi chậm nhẹ
         const leavesContainer = document.getElementById('leavesContainer');
-        if (leavesContainer && !prefersReducedMotion) {
+        if (leavesContainer) {
             for (let i = 0; i < 10; i++) {
                 let leaf = document.createElement('div');
                 leaf.className = 'leaf';
@@ -865,7 +856,6 @@
         }
 
         function spawnParticle(pageX, pageY, symbol = "🐾") {
-            if (prefersReducedMotion) return;
             const p = document.createElement('div');
             p.className = 'pet-particle';
             p.textContent = symbol;
@@ -1173,23 +1163,6 @@
         // Khởi tạo: Đặt rùa bắt đầu ngay trên đỉnh Logo Mê Đá (.hero-logo) hoặc tiêu đề H1
         function initTurtleOnPage() {
             const logoEl = document.querySelector('.hero-logo') || document.querySelector('.hero-content h1');
-            if (prefersReducedMotion) {
-                if (logoEl) {
-                    state.targetEl = logoEl;
-                    state.cachedRect = getElementDocRect(logoEl);
-                    state.targetKind = 'logo';
-                    state.edgeType = 'top';
-                    state.progress = 0.5;
-                    state.mode = 'surface-idle';
-                    const coords = getSurfaceCoords(logoEl, 'top', 0.5, state.cachedRect);
-                    state.x = coords.x;
-                    state.y = coords.y;
-                }
-                setPetStateClass('idle');
-                setTurtlePose('horizontal', 1);
-                turtleWrapper.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
-                return;
-            }
             if (logoEl) {
                 attachToElement(logoEl, 'logo', 'top', 0.2, 1);
                 const coords = getSurfaceCoords(logoEl, 'top', 0.2, state.cachedRect);
@@ -1207,7 +1180,6 @@
         let lastTime = performance.now();
 
         function animateTurtle(now) {
-            if (prefersReducedMotion) return;
             const dt = Math.min((now - lastTime) / 1000, 0.1);
             lastTime = now;
 
@@ -1347,9 +1319,7 @@
             requestAnimationFrame(animateTurtle);
         }
 
-        if (!prefersReducedMotion) {
-            requestAnimationFrame(animateTurtle);
-        }
+        requestAnimationFrame(animateTurtle);
 
         // KÉO THẢ RÙA BẰNG CHUỘT: Thả rùa gần chữ, logo hay khung ảnh nào, rùa sẽ bò bám vào chỗ đó!
         turtleWrapper.addEventListener('pointerdown', (e) => {
@@ -1401,23 +1371,9 @@
                 });
 
                 const dest = getSurfaceCoords(bestItem.el, 'top', 0.5);
-                if (prefersReducedMotion) {
-                    state.targetEl = bestItem.el;
-                    state.cachedRect = getElementDocRect(bestItem.el);
-                    state.targetKind = bestItem.kind;
-                    state.edgeType = 'top';
-                    state.progress = 0.5;
-                    state.mode = 'surface-idle';
-                    state.x = dest.x;
-                    state.y = dest.y;
-                    setPetStateClass('idle');
-                    setTurtlePose('horizontal', 1);
-                    turtleWrapper.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
-                } else {
-                    startCrawlPathTo(dest.x, dest.y, () => {
-                        attachToElement(bestItem.el, bestItem.kind, 'top', 0.5, 1);
-                    });
-                }
+                startCrawlPathTo(dest.x, dest.y, () => {
+                    attachToElement(bestItem.el, bestItem.kind, 'top', 0.5, 1);
+                });
             }
         });
     </script>
@@ -1560,10 +1516,6 @@
             const container = document.getElementById('leavesContainer');
             if (!container) return;
             container.innerHTML = '';
-
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                return;
-            }
 
             const symbolMap = {
                 sakura: ['🌸', '🌺', '💮'],
