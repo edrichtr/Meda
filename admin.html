@@ -31,6 +31,7 @@
             --shadow-sm: 0 2px 10px rgba(54, 40, 34, 0.05);
             --shadow-md: 0 10px 28px rgba(54, 40, 34, 0.08);
             --radius: 16px;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
             --font-heading: 'Lora', Georgia, serif;
             --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
         }
@@ -97,7 +98,7 @@
             background: var(--accent); color: #fff;
             border: none; border-radius: 12px; font-weight: 700;
             cursor: pointer; font-size: 0.98rem;
-            transition: background-color 0.2s, transform 0.2s;
+            transition: background-color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
         }
         .login-box button:hover { background: var(--accent-hover); transform: translateY(-1px); }
         .forgot-pass-link {
@@ -112,7 +113,7 @@
             font-weight: 700; color: var(--accent); font-size: 1.05rem;
         }
 
-        /* --- BỐ CỤC CHÍNH: NỘI DUNG TRÁI + MENU DASHBOARD BÊN PHẢI --- */
+        /* --- BỐ CỤC CHÍNH: MENU DASHBOARD BÊN TRÁI + NỘI DUNG BÊN PHẢI --- */
         .admin-layout {
             display: flex;
             width: 100%;
@@ -127,7 +128,7 @@
         .sidebar {
             width: 280px;
             background: var(--card-bg);
-            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             padding: 1.35rem 1rem;
@@ -136,18 +137,25 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
-            box-shadow: -4px 0 24px rgba(54, 40, 34, 0.04);
+            box-shadow: 4px 0 24px rgba(54, 40, 34, 0.04);
             z-index: 300;
         }
         .sidebar-backdrop {
-            display: none;
             position: fixed;
             inset: 0;
             background: rgba(54, 40, 34, 0.48);
-            backdrop-filter: blur(2px);
-            z-index: 290;
+            backdrop-filter: blur(3px);
+            z-index: 1090;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.34s var(--ease-smooth), visibility 0.34s var(--ease-smooth);
         }
-        .sidebar-backdrop.open { display: block; }
+        .sidebar-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
 
         /* Thanh tiêu đề nội dung (không phải menu ngang) */
         .page-header {
@@ -159,6 +167,16 @@
             margin-bottom: 1.5rem;
             padding-bottom: 1rem;
             border-bottom: 1px solid var(--border);
+        }
+        .page-header-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+        .page-title-wrap {
+            min-width: 0;
         }
         .page-title-wrap h1 {
             font-family: var(--font-heading);
@@ -210,9 +228,18 @@
             font-size: 0.88rem;
             cursor: pointer;
             box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
+        }
+        .mobile-drawer-btn:hover {
+            background: var(--surface-soft);
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
         }
 
-        /* --- SIDEBAR BÊN PHẢI --- */
+        /* --- SIDEBAR BÊN TRÁI --- */
         .sidebar-brand {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
             padding: 0.15rem 0.45rem 1rem;
@@ -234,6 +261,12 @@
             width: 34px; height: 34px; border-radius: 10px;
             border: 1px solid var(--border); background: var(--surface-soft);
             color: var(--primary); cursor: pointer; font-weight: 700;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
+        }
+        .sidebar-close-btn:hover {
+            background: #FBF0EA;
+            border-color: var(--accent);
+            color: var(--accent);
         }
         .sidebar-group-label {
             font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
@@ -249,7 +282,9 @@
             gap: 8px; padding: 10px 12px; min-height: 42px; border-radius: 12px;
             color: var(--primary); background: transparent; border: none;
             text-decoration: none; font-weight: 600;
-            font-size: 0.9rem; cursor: pointer; transition: background-color 0.18s, color 0.18s; text-align: left;
+            font-size: 0.9rem; cursor: pointer;
+            transition: background-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
+            text-align: left;
         }
         .sidebar-menu a .nav-label, .sidebar-menu button.nav-item-btn .nav-label {
             display: flex; align-items: center; gap: 10px; min-width: 0;
@@ -260,7 +295,7 @@
         }
         .sidebar-menu a.active, .sidebar-menu button.nav-item-btn.active {
             background: #FBF0EA; color: var(--accent); font-weight: 700;
-            box-shadow: inset -3px 0 0 var(--accent);
+            box-shadow: inset 3px 0 0 var(--accent);
         }
         .nav-counter {
             font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
@@ -290,7 +325,7 @@
             box-shadow: var(--shadow-sm);
             display: flex; flex-direction: column; gap: 6px;
             position: relative; overflow: hidden; cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.32s var(--ease-smooth), box-shadow 0.32s var(--ease-smooth), border-color 0.32s var(--ease-smooth);
         }
         .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
         .kpi-card::before {
@@ -340,6 +375,7 @@
             margin-bottom: 1.45rem;
             box-shadow: var(--shadow-sm);
             max-width: 100%;
+            transition: box-shadow 0.32s var(--ease-smooth), border-color 0.32s var(--ease-smooth);
         }
         .card h3, .card-header-title {
             font-family: var(--font-heading);
@@ -393,7 +429,7 @@
             padding: 9px 15px; border: none; border-radius: 10px; font-weight: 700;
             cursor: pointer; color: #fff; font-size: 0.85rem; text-decoration: none;
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-            text-align: center; transition: opacity 0.18s, transform 0.18s, background-color 0.18s;
+            text-align: center; transition: opacity 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
         }
         .btn:hover { opacity: 0.93; transform: translateY(-1px); }
         .btn:active { transform: translateY(0); }
@@ -427,15 +463,23 @@
         .prod-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; }
 
         /* --- MODALS --- */
-        .modal { display: none; position: fixed; inset: 0; background: rgba(54,40,34,0.62); backdrop-filter: blur(3px); justify-content: center; align-items: center; z-index: 1050; padding: 1rem; }
-        .modal-content { background: #fff; padding: 1.85rem; border-radius: 20px; width: 520px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 22px 54px rgba(0,0,0,0.24); border: 1px solid var(--border); }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalPopIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(54,40,34,0.62); backdrop-filter: blur(3px); justify-content: center; align-items: center; z-index: 1050; padding: 1rem; animation: modalFadeIn 0.3s var(--ease-smooth); }
+        .modal-content { background: #fff; padding: 1.85rem; border-radius: 20px; width: 520px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 22px 54px rgba(0,0,0,0.24); border: 1px solid var(--border); animation: modalPopIn 0.34s var(--ease-smooth); }
         .modal-header { font-family: var(--font-heading); font-size: 1.22rem; font-weight: 600; color: var(--primary); margin-bottom: 1rem; text-align: left; border-bottom: 1px solid var(--border); padding-bottom: 0.65rem; }
 
         .pass-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.1rem; }
         .pass-tab-btn {
             padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--border);
             background: var(--surface-soft); color: var(--primary); font-weight: 700; font-size: 0.85rem;
-            cursor: pointer; transition: 0.18s;
+            cursor: pointer; transition: background-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth);
         }
         .pass-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
@@ -488,6 +532,7 @@
             justify-content: space-between;
             gap: 8px;
             box-shadow: var(--shadow-sm);
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
         }
         .status-tile.active-tile {
             border-color: var(--sage);
@@ -497,8 +542,8 @@
         .status-tile-info span { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
         .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
         .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; inset: 0; background-color: #D2C9BC; transition: .25s; border-radius: 34px; }
-        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .25s; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.22); }
+        .slider { position: absolute; cursor: pointer; inset: 0; background-color: #D2C9BC; transition: background-color 0.32s var(--ease-smooth); border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: transform 0.32s var(--ease-smooth); border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.22); }
         input:checked + .slider { background-color: var(--sage); }
         input:checked + .slider:before { transform: translateX(20px); }
 
@@ -510,7 +555,7 @@
         .preset-btn {
             text-align: left; padding: 12px 14px; border-radius: 14px;
             background: var(--surface-soft); border: 1.5px solid var(--border);
-            cursor: pointer; transition: all 0.2s ease;
+            cursor: pointer; transition: border-color 0.32s var(--ease-smooth), background-color 0.32s var(--ease-smooth), transform 0.32s var(--ease-smooth), box-shadow 0.32s var(--ease-smooth);
             display: flex; flex-direction: column; gap: 4px;
         }
         .preset-btn:hover {
@@ -593,14 +638,16 @@
             position: fixed; inset: 0; background: rgba(54, 40, 34, 0.72);
             backdrop-filter: blur(4px); z-index: 9500;
             display: none; justify-content: center; align-items: center; padding: 1rem;
+            animation: modalFadeIn 0.3s var(--ease-smooth);
         }
         .popup-preview-card {
             background: #fff; border-radius: 22px; max-width: 440px; width: 100%;
             overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.4);
             border: 1px solid var(--border); text-align: center; position: relative;
+            animation: modalPopIn 0.34s var(--ease-smooth);
         }
 
-        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN PHẢI TRÊN MOBILE --- */
+        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN TRÁI TRÊN MOBILE --- */
         @media (max-width: 1180px) {
             .studio-wrapper { grid-template-columns: 1fr; }
             .preview-sticky { position: static; }
@@ -612,14 +659,16 @@
             .sidebar {
                 position: fixed;
                 top: 0;
-                right: 0;
+                left: 0;
+                right: auto;
                 height: 100vh;
                 width: 290px;
                 max-width: 85vw;
-                transform: translateX(100%);
-                transition: transform 0.25s ease;
+                border-right: 1px solid var(--border);
+                transform: translateX(-100%);
+                transition: transform 0.36s var(--ease-smooth);
                 z-index: 1100;
-                box-shadow: -8px 0 32px rgba(0,0,0,0.18);
+                box-shadow: 8px 0 32px rgba(0,0,0,0.16);
             }
             .sidebar.open { transform: translateX(0); }
             .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
@@ -653,20 +702,146 @@
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="window.toggleMobileSidebar(false)"></div>
 
     <div class="admin-layout">
-        <!-- NỘI DUNG CHÍNH BÊN TRÁI -->
+        <!-- MENU DASHBOARD BÊN TRÁI -->
+        <aside class="sidebar" id="adminSidebar" aria-label="Menu Dashboard Quản Trị">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-left">
+                    <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
+                    <div>
+                        <strong style="display:block; font-family:var(--font-heading); font-size:1rem; color:var(--primary);">Mê Đá Admin</strong>
+                        <span style="font-size:0.75rem; color:var(--sage); font-weight:700;">Quản trị &amp; Chữa lành</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
+            </div>
+
+            <div class="sidebar-group-label">Menu Dashboard</div>
+            <ul class="sidebar-menu" id="sidebarSectionNav">
+                <li>
+                    <button type="button" class="nav-item-btn active" data-sec="all" onclick="window.switchAdminSection('all')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                            <span>Tổng quan hệ thống</span>
+                        </span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="orders" onclick="window.switchAdminSection('orders')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            <span>Đơn hàng trực tiếp</span>
+                        </span>
+                        <span class="nav-counter warn" id="navPendingOrdersCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="menu" onclick="window.switchAdminSection('menu')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                            <span>Thực đơn &amp; Công thức</span>
+                        </span>
+                        <span class="nav-counter" id="navProductsCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="inventory" onclick="window.switchAdminSection('inventory')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                            <span>Kho nguyên liệu</span>
+                        </span>
+                        <span class="nav-counter" id="navInventoryCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="events" onclick="window.switchAdminSection('events')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Sự kiện &amp; Chiến dịch</span>
+                        </span>
+                        <span class="nav-counter" id="navEventStatusBadge">Tắt</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="vouchers" onclick="window.switchAdminSection('vouchers')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            <span>Mã giảm giá / Voucher</span>
+                        </span>
+                        <span class="nav-counter" id="navVouchersCount">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="finance" onclick="window.switchAdminSection('finance')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            <span>Tài chính &amp; Mã QR</span>
+                        </span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn" data-sec="zalo" onclick="window.switchAdminSection('zalo')">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>Kết nối Zalo 24/7</span>
+                        </span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-group-label">Chuyển Nhanh</div>
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="donhang.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            <span>Quầy Pha Chế</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="baocao.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            <span>Báo cáo &amp; Xuất PDF</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="index.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span>Trang Khách Đặt Món</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.refreshAllCloudData()">Làm mới dữ liệu</button>
+                <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.openChangePassModal()">Đổi mật khẩu (Admin &amp; Bếp)</button>
+                <button type="button" class="btn btn-danger" style="width:100%;" onclick="window.logoutAdmin()">Đăng Xuất</button>
+            </div>
+        </aside>
+
+        <!-- NỘI DUNG CHÍNH BÊN PHẢI -->
         <main class="main-content">
             <!-- Tiêu đề khu vực đang xem (không có thanh menu ngang phía trên) -->
             <div class="page-header">
-                <div class="page-title-wrap">
-                    <h1 id="adminPageTitle">Tổng Quan Hệ Thống</h1>
-                    <p id="adminPageSubtitle">Theo dõi đơn hàng, kho nguyên liệu và doanh thu theo thời gian thực</p>
-                </div>
-                <div class="page-header-meta">
-                    <span class="sync-pill"><span class="sync-dot"></span> <span id="lastSyncTimeText">Cloud Realtime</span></span>
+                <div class="page-header-left">
                     <button type="button" class="mobile-drawer-btn" id="mobileMenuBtn" onclick="window.toggleMobileSidebar(true)" aria-label="Mở menu quản lý">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                         <span>Menu</span>
                     </button>
+                    <div class="page-title-wrap">
+                        <h1 id="adminPageTitle">Tổng Quan Hệ Thống</h1>
+                        <p id="adminPageSubtitle">Theo dõi đơn hàng, kho nguyên liệu và doanh thu theo thời gian thực</p>
+                    </div>
+                </div>
+                <div class="page-header-meta">
+                    <span class="sync-pill"><span class="sync-dot"></span> <span id="lastSyncTimeText">Cloud Realtime</span></span>
                 </div>
             </div>
 
@@ -1419,130 +1594,6 @@
                 </div>
             </div>
         </main>
-
-        <!-- MENU DASHBOARD BÊN PHẢI -->
-        <aside class="sidebar" id="adminSidebar" aria-label="Menu Dashboard Quản Trị">
-            <div class="sidebar-brand">
-                <div class="sidebar-brand-left">
-                    <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
-                    <div>
-                        <strong style="display:block; font-family:var(--font-heading); font-size:1rem; color:var(--primary);">Mê Đá Admin</strong>
-                        <span style="font-size:0.75rem; color:var(--sage); font-weight:700;">Quản trị &amp; Chữa lành</span>
-                    </div>
-                </div>
-                <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
-            </div>
-
-            <div class="sidebar-group-label">Menu Dashboard</div>
-            <ul class="sidebar-menu" id="sidebarSectionNav">
-                <li>
-                    <button type="button" class="nav-item-btn active" data-sec="all" onclick="window.switchAdminSection('all')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-                            <span>Tổng quan hệ thống</span>
-                        </span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="orders" onclick="window.switchAdminSection('orders')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                            <span>Đơn hàng trực tiếp</span>
-                        </span>
-                        <span class="nav-counter warn" id="navPendingOrdersCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="menu" onclick="window.switchAdminSection('menu')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-                            <span>Thực đơn &amp; Công thức</span>
-                        </span>
-                        <span class="nav-counter" id="navProductsCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="inventory" onclick="window.switchAdminSection('inventory')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                            <span>Kho nguyên liệu</span>
-                        </span>
-                        <span class="nav-counter" id="navInventoryCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="events" onclick="window.switchAdminSection('events')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            <span>Sự kiện &amp; Chiến dịch</span>
-                        </span>
-                        <span class="nav-counter" id="navEventStatusBadge">Tắt</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="vouchers" onclick="window.switchAdminSection('vouchers')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                            <span>Mã giảm giá / Voucher</span>
-                        </span>
-                        <span class="nav-counter" id="navVouchersCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="finance" onclick="window.switchAdminSection('finance')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                            <span>Tài chính &amp; Mã QR</span>
-                        </span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="zalo" onclick="window.switchAdminSection('zalo')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                            <span>Kết nối Zalo 24/7</span>
-                        </span>
-                    </button>
-                </li>
-            </ul>
-
-            <div class="sidebar-group-label">Chuyển Nhanh</div>
-            <ul class="sidebar-menu">
-                <li>
-                    <a href="donhang.html">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                            <span>Quầy Pha Chế</span>
-                        </span>
-                        <span>↗</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="baocao.html">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                            <span>Báo cáo &amp; Xuất PDF</span>
-                        </span>
-                        <span>↗</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="index.html">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                            <span>Trang Khách Đặt Món</span>
-                        </span>
-                        <span>↗</span>
-                    </a>
-                </li>
-            </ul>
-
-            <div class="sidebar-footer">
-                <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.refreshAllCloudData()">Làm mới dữ liệu</button>
-                <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.openChangePassModal()">Đổi mật khẩu (Admin &amp; Bếp)</button>
-                <button type="button" class="btn btn-danger" style="width:100%;" onclick="window.logoutAdmin()">Đăng Xuất</button>
-            </div>
-        </aside>
     </div>
 
     <!-- MODAL XEM THỬ POPUP SỰ KIỆN -->
@@ -1686,7 +1737,7 @@
 
         window.addEventListener('beforeunload', stopAllRealtimeListeners);
 
-        // ======== MOBILE DRAWER BÊN PHẢI ========
+        // ======== MOBILE DRAWER BÊN TRÁI ========
         window.toggleMobileSidebar = function(forceOpen) {
             const sb = $('adminSidebar');
             const bd = $('sidebarBackdrop');
@@ -1694,7 +1745,17 @@
             const next = typeof forceOpen === 'boolean' ? forceOpen : !sb.classList.contains('open');
             sb.classList.toggle('open', next);
             bd.classList.toggle('open', next);
+            document.body.style.overflow = next ? 'hidden' : '';
         };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const sb = $('adminSidebar');
+                if (sb && sb.classList.contains('open')) {
+                    window.toggleMobileSidebar(false);
+                }
+            }
+        });
 
         // ======== ĐIỀU HƯỚNG TAB TRONG TRANG QUẢN TRỊ ========
         const SECTION_META = {

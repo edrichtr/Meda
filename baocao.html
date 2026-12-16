@@ -34,6 +34,7 @@
             --shadow-sm: 0 2px 10px rgba(54, 40, 34, 0.05);
             --shadow-md: 0 10px 28px rgba(54, 40, 34, 0.08);
             --radius: 16px;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
             --font-heading: 'Lora', Georgia, serif;
             --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
         }
@@ -46,6 +47,7 @@
             line-height: 1.65;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
+            overflow-x: clip;
         }
         button, input, select, textarea { font-family: inherit; }
         button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
@@ -53,7 +55,7 @@
             outline-offset: 2px;
         }
 
-        /* --- BỐ CỤC CHÍNH: NỘI DUNG TRÁI + MENU BÁO CÁO BÊN PHẢI --- */
+        /* --- BỐ CỤC CHÍNH: MENU BÁO CÁO BÊN TRÁI + NỘI DUNG BÊN PHẢI --- */
         .report-layout {
             display: flex;
             width: 100%;
@@ -68,7 +70,7 @@
         .sidebar {
             width: 272px;
             background: var(--card-bg);
-            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             padding: 1.35rem 1rem;
@@ -77,18 +79,25 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
-            box-shadow: -4px 0 24px rgba(54, 40, 34, 0.04);
+            box-shadow: 4px 0 24px rgba(54, 40, 34, 0.04);
             z-index: 300;
         }
         .sidebar-backdrop {
-            display: none;
             position: fixed;
             inset: 0;
             background: rgba(54, 40, 34, 0.48);
-            backdrop-filter: blur(2px);
-            z-index: 290;
+            backdrop-filter: blur(3px);
+            z-index: 1090;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.34s var(--ease-smooth), visibility 0.34s var(--ease-smooth);
         }
-        .sidebar-backdrop.open { display: block; }
+        .sidebar-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
 
         /* --- TIÊU ĐỀ TRANG TĨNH --- */
         .page-header {
@@ -100,6 +109,16 @@
             margin-bottom: 1.5rem;
             padding-bottom: 1rem;
             border-bottom: 1px solid var(--border);
+        }
+        .page-header-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+        .page-title-wrap {
+            min-width: 0;
         }
         .page-title-wrap h1 {
             font-family: var(--font-heading);
@@ -158,9 +177,18 @@
             font-size: 0.88rem;
             cursor: pointer;
             box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
+        }
+        .mobile-drawer-btn:hover {
+            background: var(--surface-soft);
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
         }
 
-        /* --- SIDEBAR BÊN PHẢI --- */
+        /* --- SIDEBAR BÊN TRÁI --- */
         .sidebar-brand {
             display: flex;
             align-items: center;
@@ -200,6 +228,12 @@
             color: var(--primary);
             cursor: pointer;
             font-weight: 700;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
+        }
+        .sidebar-close-btn:hover {
+            background: #FBF0EA;
+            border-color: var(--accent);
+            color: var(--accent);
         }
         .sidebar-group-label {
             font-size: 0.72rem;
@@ -233,7 +267,7 @@
             font-weight: 600;
             font-size: 0.9rem;
             cursor: pointer;
-            transition: background-color 0.18s, color 0.18s, border-color 0.18s;
+            transition: background-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
             text-align: left;
         }
         .sidebar-menu a .nav-label,
@@ -248,6 +282,13 @@
         .sidebar-menu button.nav-item-btn:hover {
             background: var(--surface-soft);
             color: var(--accent);
+        }
+        .sidebar-menu a.active,
+        .sidebar-menu button.nav-item-btn.active {
+            background: #FBF0EA;
+            color: var(--accent);
+            font-weight: 700;
+            box-shadow: inset 3px 0 0 var(--accent);
         }
         .sidebar-menu button.nav-item-btn.action-zalo {
             background: #EEF5FF;
@@ -294,7 +335,7 @@
             align-items: center;
             justify-content: center;
             gap: 7px;
-            transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
         }
         .btn-outline:hover {
             background: var(--surface-soft);
@@ -347,7 +388,7 @@
             font-weight: 700;
             font-size: 0.86rem;
             cursor: pointer;
-            transition: background-color 0.2s, transform 0.2s;
+            transition: background-color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
             display: inline-flex;
             align-items: center;
             gap: 6px;
@@ -360,6 +401,7 @@
             gap: 1.15rem;
             margin-bottom: 1.5rem;
         }
+        .summary-grid > *, .grid-2 > *, .card { min-width: 0; }
         .stat-card {
             background: var(--card-bg);
             padding: 1.35rem 1.25rem;
@@ -367,7 +409,9 @@
             border: 1px solid var(--border);
             box-shadow: var(--shadow-sm);
             text-align: center;
+            transition: transform 0.32s var(--ease-smooth), box-shadow 0.32s var(--ease-smooth);
         }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
         .stat-card h4 {
             font-size: 0.82rem;
             text-transform: uppercase;
@@ -397,6 +441,7 @@
             border-radius: var(--radius);
             padding: 1.45rem;
             box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.32s var(--ease-smooth), border-color 0.32s var(--ease-smooth);
         }
         .card h3 {
             font-family: var(--font-heading);
@@ -523,21 +568,23 @@
             .main-content { padding: 0 !important; }
         }
 
-        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN PHẢI TRÊN MOBILE --- */
+        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN TRÁI TRÊN MOBILE --- */
         @media (max-width: 960px) {
             .main-content { padding: 1.15rem 1rem 2.5rem; }
             .mobile-drawer-btn { display: inline-flex; }
             .sidebar {
                 position: fixed;
                 top: 0;
-                right: 0;
+                left: 0;
+                right: auto;
                 height: 100vh;
                 width: 280px;
                 max-width: 85vw;
-                transform: translateX(100%);
-                transition: transform 0.25s ease;
+                border-right: 1px solid var(--border);
+                transform: translateX(-100%);
+                transition: transform 0.36s var(--ease-smooth);
                 z-index: 1100;
-                box-shadow: -8px 0 32px rgba(0, 0, 0, 0.18);
+                box-shadow: 8px 0 32px rgba(0, 0, 0, 0.16);
             }
             .sidebar.open { transform: translateX(0); }
             .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
@@ -550,21 +597,93 @@
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="window.toggleMobileSidebar(false)"></div>
 
     <div class="report-layout">
-        <!-- NỘI DUNG BÁO CÁO BÊN TRÁI -->
+        <!-- MENU BÁO CÁO BÊN TRÁI -->
+        <aside class="sidebar" id="reportSidebar" aria-label="Menu Báo Cáo & Thống Kê">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-left">
+                    <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
+                    <div>
+                        <strong style="display:block; font-family:var(--font-heading); font-size:1rem; color:var(--primary);">Mê Đá · Báo Cáo</strong>
+                        <span class="cloud-pill" style="margin-top:3px; padding:2px 8px; font-size:0.68rem;"><span class="cloud-dot"></span> CLOUD</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
+            </div>
+
+            <div class="sidebar-group-label">Thao Tác Báo Cáo</div>
+            <ul class="sidebar-menu">
+                <li>
+                    <button type="button" class="nav-item-btn action-zalo" onclick="window.toggleMobileSidebar(false); window.pushCurrentReportToZalo();">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>Đẩy Báo Cáo Về Zalo</span>
+                        </span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="nav-item-btn action-pdf" onclick="window.toggleMobileSidebar(false); window.exportToPDF();">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Xuất Báo Cáo PDF</span>
+                        </span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-group-label">Chuyển Nhanh</div>
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="admin.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                            <span>Trở về Quản Trị</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="donhang.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                            <span>Quầy Bếp</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="index.html">
+                        <span class="nav-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span>Trang Đặt Hàng</span>
+                        </span>
+                        <span>↗</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn-outline" onclick="window.toggleMobileSidebar(false); window.refreshReportData();">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span>Làm mới dữ liệu</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- NỘI DUNG BÁO CÁO BÊN PHẢI -->
         <main class="main-content">
             <div class="page-header">
-                <div class="page-title-wrap">
-                    <h1>
-                        <span>Báo Cáo &amp; Thống Kê</span>
-                        <span class="cloud-pill"><span class="cloud-dot"></span> CLOUD</span>
-                    </h1>
-                    <p>Phân tích doanh thu, chi phí, lợi nhuận ròng và sản phẩm bán chạy theo kỳ</p>
-                </div>
-                <div class="page-header-meta">
+                <div class="page-header-left">
                     <button type="button" class="mobile-drawer-btn" id="mobileMenuBtn" onclick="window.toggleMobileSidebar(true)" aria-label="Mở menu báo cáo">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                         <span>Menu</span>
                     </button>
+                    <div class="page-title-wrap">
+                        <h1>
+                            <span>Báo Cáo &amp; Thống Kê</span>
+                            <span class="cloud-pill"><span class="cloud-dot"></span> CLOUD</span>
+                        </h1>
+                        <p>Phân tích doanh thu, chi phí, lợi nhuận ròng và sản phẩm bán chạy theo kỳ</p>
+                    </div>
                 </div>
             </div>
 
@@ -662,78 +781,6 @@
                 </div>
             </div>
         </main>
-
-        <!-- MENU BÁO CÁO BÊN PHẢI -->
-        <aside class="sidebar" id="reportSidebar" aria-label="Menu Báo Cáo & Thống Kê">
-            <div class="sidebar-brand">
-                <div class="sidebar-brand-left">
-                    <img src="logo.jpg" alt="Mê Đá" class="sidebar-avatar" onerror="this.outerHTML='<div class=\'sidebar-avatar\'>MĐ</div>'">
-                    <div>
-                        <strong style="display:block; font-family:var(--font-heading); font-size:1rem; color:var(--primary);">Mê Đá · Báo Cáo</strong>
-                        <span class="cloud-pill" style="margin-top:3px; padding:2px 8px; font-size:0.68rem;"><span class="cloud-dot"></span> CLOUD</span>
-                    </div>
-                </div>
-                <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
-            </div>
-
-            <div class="sidebar-group-label">Thao Tác Báo Cáo</div>
-            <ul class="sidebar-menu">
-                <li>
-                    <button type="button" class="nav-item-btn action-zalo" onclick="window.toggleMobileSidebar(false); window.pushCurrentReportToZalo();">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                            <span>Đẩy Báo Cáo Về Zalo</span>
-                        </span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn action-pdf" onclick="window.toggleMobileSidebar(false); window.exportToPDF();">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            <span>Xuất Báo Cáo PDF</span>
-                        </span>
-                    </button>
-                </li>
-            </ul>
-
-            <div class="sidebar-group-label">Chuyển Nhanh</div>
-            <ul class="sidebar-menu">
-                <li>
-                    <a href="admin.html">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-                            <span>Trở về Quản Trị</span>
-                        </span>
-                        <span>↗</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="donhang.html">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-                            <span>Quầy Bếp</span>
-                        </span>
-                        <span>↗</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="index.html">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                            <span>Trang Đặt Hàng</span>
-                        </span>
-                        <span>↗</span>
-                    </a>
-                </li>
-            </ul>
-
-            <div class="sidebar-footer">
-                <button type="button" class="btn-outline" onclick="window.toggleMobileSidebar(false); window.refreshReportData();">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                    <span>Làm mới dữ liệu</span>
-                </button>
-            </div>
-        </aside>
     </div>
 
     <!-- TÍCH HỢP FIREBASE -->

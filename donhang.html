@@ -29,6 +29,7 @@
             --shadow-sm: 0 2px 10px rgba(54, 40, 34, 0.05);
             --shadow-md: 0 10px 28px rgba(54, 40, 34, 0.09);
             --radius: 16px;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
             --font-heading: 'Lora', Georgia, serif;
             --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
         }
@@ -41,6 +42,7 @@
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             min-height: 100vh;
+            overflow-x: clip;
         }
         button, input, select, textarea { font-family: inherit; }
         button:focus-visible, a:focus-visible, input:focus-visible {
@@ -48,7 +50,7 @@
             outline-offset: 2px;
         }
 
-        /* --- BỐ CỤC CHÍNH: NỘI DUNG TRÁI + MENU QUẦY BÊN PHẢI --- */
+        /* --- BỐ CỤC CHÍNH: MENU QUẦY BÊN TRÁI + NỘI DUNG BÊN PHẢI --- */
         .kitchen-layout {
             display: flex;
             width: 100%;
@@ -63,7 +65,7 @@
         .sidebar {
             width: 272px;
             background: var(--card-bg);
-            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             padding: 1.35rem 1rem;
@@ -72,18 +74,25 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
-            box-shadow: -4px 0 24px rgba(54, 40, 34, 0.04);
+            box-shadow: 4px 0 24px rgba(54, 40, 34, 0.04);
             z-index: 300;
         }
         .sidebar-backdrop {
-            display: none;
             position: fixed;
             inset: 0;
             background: rgba(54, 40, 34, 0.48);
-            backdrop-filter: blur(2px);
-            z-index: 290;
+            backdrop-filter: blur(3px);
+            z-index: 1090;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.34s var(--ease-smooth), visibility 0.34s var(--ease-smooth);
         }
-        .sidebar-backdrop.open { display: block; }
+        .sidebar-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
 
         /* --- TIÊU ĐỀ TRANG TĨNH (KHÔNG CÓ THANH MENU NGANG) --- */
         .page-header {
@@ -95,6 +104,16 @@
             margin-bottom: 1.5rem;
             padding-bottom: 1rem;
             border-bottom: 1px solid var(--border);
+        }
+        .page-header-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+        .page-title-wrap {
+            min-width: 0;
         }
         .page-title-wrap h1 {
             font-family: var(--font-heading);
@@ -159,9 +178,18 @@
             font-size: 0.88rem;
             cursor: pointer;
             box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
+        }
+        .mobile-drawer-btn:hover {
+            background: var(--surface-soft);
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
         }
 
-        /* --- SIDEBAR BÊN PHẢI --- */
+        /* --- SIDEBAR BÊN TRÁI --- */
         .sidebar-brand {
             display: flex;
             align-items: center;
@@ -201,6 +229,12 @@
             color: var(--primary);
             cursor: pointer;
             font-weight: 700;
+            transition: background-color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
+        }
+        .sidebar-close-btn:hover {
+            background: #FBF0EA;
+            border-color: var(--accent);
+            color: var(--accent);
         }
         .sidebar-group-label {
             font-size: 0.72rem;
@@ -234,7 +268,7 @@
             font-weight: 600;
             font-size: 0.9rem;
             cursor: pointer;
-            transition: background-color 0.18s, color 0.18s;
+            transition: background-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
             text-align: left;
         }
         .sidebar-menu a .nav-label,
@@ -254,7 +288,7 @@
             background: #FBF0EA;
             color: var(--accent);
             font-weight: 700;
-            box-shadow: inset -3px 0 0 var(--accent);
+            box-shadow: inset 3px 0 0 var(--accent);
         }
         .sidebar-menu button.nav-item-btn.action-zalo {
             background: #FFF6F1;
@@ -301,7 +335,7 @@
             align-items: center;
             justify-content: center;
             gap: 7px;
-            transition: opacity 0.18s, transform 0.18s, background-color 0.18s;
+            transition: opacity 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), background-color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
         }
         .btn:hover { opacity: 0.93; transform: translateY(-1px); }
         .btn-danger { background: var(--red); }
@@ -349,6 +383,7 @@
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
             gap: 1.2rem;
         }
+        .orders-grid > * { min-width: 0; }
         .order-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
@@ -357,10 +392,10 @@
             box-shadow: var(--shadow-sm);
             display: flex;
             flex-direction: column;
-            animation: slideIn 0.28s ease-out;
-            transition: transform 0.2s, box-shadow 0.2s;
+            animation: slideIn 0.34s var(--ease-smooth);
+            transition: transform 0.32s var(--ease-smooth), box-shadow 0.32s var(--ease-smooth), border-color 0.32s var(--ease-smooth);
         }
-        .order-card:hover { box-shadow: var(--shadow-md); }
+        .order-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
         @keyframes slideIn {
             from { transform: translateY(14px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
@@ -463,7 +498,7 @@
             font-weight: 700;
             cursor: pointer;
             font-size: 0.95rem;
-            transition: background-color 0.2s, transform 0.2s;
+            transition: background-color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -554,7 +589,7 @@
             font-weight: 700;
             cursor: pointer;
             font-size: 0.98rem;
-            transition: background-color 0.2s, transform 0.2s;
+            transition: background-color 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
         }
         .login-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
         .login-note {
@@ -584,21 +619,23 @@
             font-style: italic;
         }
 
-        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN PHẢI TRÊN MOBILE --- */
+        /* --- RESPONSIVE: DRAWER SIDEBAR BÊN TRÁI TRÊN MOBILE --- */
         @media (max-width: 960px) {
             .main-content { padding: 1.15rem 1rem 2.5rem; }
             .mobile-drawer-btn { display: inline-flex; }
             .sidebar {
                 position: fixed;
                 top: 0;
-                right: 0;
+                left: 0;
+                right: auto;
                 height: 100vh;
                 width: 280px;
                 max-width: 85vw;
-                transform: translateX(100%);
-                transition: transform 0.25s ease;
+                border-right: 1px solid var(--border);
+                transform: translateX(-100%);
+                transition: transform 0.36s var(--ease-smooth);
                 z-index: 1100;
-                box-shadow: -8px 0 32px rgba(0, 0, 0, 0.18);
+                box-shadow: 8px 0 32px rgba(0, 0, 0, 0.16);
             }
             .sidebar.open { transform: translateX(0); }
             .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
@@ -628,42 +665,7 @@
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="window.toggleMobileSidebar(false)"></div>
 
     <div class="kitchen-layout">
-        <!-- NỘI DUNG CHÍNH BÊN TRÁI -->
-        <main class="main-content">
-            <div class="page-header">
-                <div class="page-title-wrap">
-                    <h1>
-                        <span>Quầy Pha Chế</span>
-                        <span class="live-pill"><span class="live-dot"></span> LIVE</span>
-                    </h1>
-                    <p id="kitchenFilterSubtitle">Hiển thị toàn bộ đơn đang chờ pha chế và 50 đơn hoàn thành gần nhất</p>
-                </div>
-                <div class="page-header-meta">
-                    <button type="button" class="mobile-drawer-btn" id="mobileMenuBtn" onclick="window.toggleMobileSidebar(true)" aria-label="Mở menu quầy pha chế">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-                        <span>Menu</span>
-                    </button>
-                </div>
-            </div>
-
-            <section class="orders-section" id="pendingSection">
-                <h2 class="section-heading">
-                    <span>Đơn Hàng Chờ Pha Chế</span>
-                    <span class="count-pill" id="pendingCountMain">0</span>
-                </h2>
-                <div id="pendingOrdersContainer" class="orders-grid"></div>
-            </section>
-
-            <section class="orders-section" id="completedSection">
-                <h2 class="section-heading muted">
-                    <span>Đơn Hàng Đã Pha Xong (50 đơn gần nhất)</span>
-                    <span class="count-pill sage" id="completedCountMain">0</span>
-                </h2>
-                <div id="completedOrdersContainer" class="orders-grid"></div>
-            </section>
-        </main>
-
-        <!-- MENU QUẦY PHA CHẾ BÊN PHẢI -->
+        <!-- MENU QUẦY PHA CHẾ BÊN TRÁI -->
         <aside class="sidebar" id="kitchenSidebar" aria-label="Menu Quầy Pha Chế">
             <div class="sidebar-brand">
                 <div class="sidebar-brand-left">
@@ -735,6 +737,41 @@
                 </button>
             </div>
         </aside>
+
+        <!-- NỘI DUNG CHÍNH BÊN PHẢI -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-header-left">
+                    <button type="button" class="mobile-drawer-btn" id="mobileMenuBtn" onclick="window.toggleMobileSidebar(true)" aria-label="Mở menu quầy pha chế">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                        <span>Menu</span>
+                    </button>
+                    <div class="page-title-wrap">
+                        <h1>
+                            <span>Quầy Pha Chế</span>
+                            <span class="live-pill"><span class="live-dot"></span> LIVE</span>
+                        </h1>
+                        <p id="kitchenFilterSubtitle">Hiển thị toàn bộ đơn đang chờ pha chế và 50 đơn hoàn thành gần nhất</p>
+                    </div>
+                </div>
+            </div>
+
+            <section class="orders-section" id="pendingSection">
+                <h2 class="section-heading">
+                    <span>Đơn Hàng Chờ Pha Chế</span>
+                    <span class="count-pill" id="pendingCountMain">0</span>
+                </h2>
+                <div id="pendingOrdersContainer" class="orders-grid"></div>
+            </section>
+
+            <section class="orders-section" id="completedSection">
+                <h2 class="section-heading muted">
+                    <span>Đơn Hàng Đã Pha Xong (50 đơn gần nhất)</span>
+                    <span class="count-pill sage" id="completedCountMain">0</span>
+                </h2>
+                <div id="completedOrdersContainer" class="orders-grid"></div>
+            </section>
+        </main>
     </div>
 
     <!-- TÍCH HỢP FIREBASE REALTIME & NÚT BÁO ZALO NHANH TỪ BẾP -->
