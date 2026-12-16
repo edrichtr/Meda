@@ -561,8 +561,9 @@ export function buildRemainingInventory(inventory, cart = [], excludeProductId =
 
 export function getAvailableToAdd(product, inventory, cart = []) {
     if (!product) return 0;
-    const cartItem = (Array.isArray(cart) ? cart : []).find(i => i.id === product.id);
-    const cartQty = cartItem ? Math.max(0, Number(cartItem.quantity) || 0) : 0;
+    const cartQty = (Array.isArray(cart) ? cart : [])
+        .filter(i => i && i.id === product.id)
+        .reduce((sum, i) => sum + Math.max(0, Number(i.quantity) || 0), 0);
     const validRecipe = Array.isArray(product.recipe)
         ? product.recipe.filter(ri => ri && ri.ingId && Number(ri.amount) > 0)
         : [];
@@ -615,12 +616,20 @@ export function validateCartStock(cart = [], inventory = []) {
         }
     });
 
-    const overLimitProductIds = [];
+    const qtyByProd = new Map();
     items.forEach(item => {
-        const qty = Math.max(0, Number(item.quantity) || 0);
+        if (!item || !item.id) return;
+        qtyByProd.set(item.id, (qtyByProd.get(item.id) || 0) + Math.max(0, Number(item.quantity) || 0));
+    });
+    const overLimitProductIds = [];
+    const seenOver = new Set();
+    items.forEach(item => {
+        if (!item || !item.id || seenOver.has(item.id)) return;
+        const totalQty = qtyByProd.get(item.id) || 0;
         const maxAllowed = getMaxAllowedInCart(item, invList, items);
-        if (qty > maxAllowed) {
+        if (totalQty > maxAllowed) {
             overLimitProductIds.push(item.id);
+            seenOver.add(item.id);
         }
     });
 
@@ -1264,7 +1273,9 @@ export async function callFn(name, payload = {}) {
                     throw new Error(`Món "${item.name || item.id}" hiện không còn được bán.`);
                 }
                 const price = Number(dbProd.price || 0);
-                const name = dbProd.name || item.name || "Món nước";
+                const baseName = dbProd.name || item.name || "Món nước";
+                const rawOpt = String(item.optionsText || "").trim().slice(0, 80);
+                const name = rawOpt ? `${baseName} (${rawOpt})` : baseName;
 
                 subtotal += price * qty;
                 totalOrderCups += qty;

@@ -293,9 +293,10 @@
             }
             summaryRows.push(`<div class="info-row"><span>Thanh toán:</span><strong>${escapeHtml(res.paymentStatus || formatPaymentMethodLabel(paymentMethod, pendingOrder.orderMode))}</strong></div>`);
 
-            const itemsHtml = (pendingOrder.items || []).map(it =>
-                `<div class="order-item-line"><span>${escapeHtml(it.name)} <strong>x${it.quantity}</strong></span><span>${((Number(it.price) || 0) * (Number(it.quantity) || 1)).toLocaleString('vi-VN')} đ</span></div>`
-            ).join('');
+            const itemsHtml = (pendingOrder.items || []).map(it => {
+                const label = it.optionsText ? `${it.name} (${it.optionsText})` : it.name;
+                return `<div class="order-item-line"><span>${escapeHtml(label)} <strong>x${it.quantity}</strong></span><span>${((Number(it.price) || 0) * (Number(it.quantity) || 1)).toLocaleString('vi-VN')} đ</span></div>`;
+            }).join('');
             summaryRows.push(`<div class="order-items-box">${itemsHtml}</div>`);
 
             if (res.voucherCode || pendingOrder.voucherCode) {
@@ -339,6 +340,7 @@
                         return {
                             id: i.id,
                             name: i.name,
+                            optionsText: i.optionsText || '',
                             price: i.price,
                             quantity: i.quantity,
                             recipe: i.recipe || []

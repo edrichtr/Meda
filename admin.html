@@ -7,16 +7,19 @@
     <link href="logo.jpg" rel="icon" type="image/x-icon">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #F6F2EB;
             --card-bg: #FFFFFF;
+            --ivory: #FFFDF9;
             --surface-soft: #FBF8F3;
             --primary: #362822;
             --primary-light: #523E35;
             --accent: #C4633E;
             --accent-hover: #A94F2E;
+            --gold: #B5824B;
+            --gold-soft: #EFE3D0;
             --sage: #4F7760;
             --sage-hover: #3F614D;
             --sage-soft: #EEF4F0;
@@ -28,12 +31,12 @@
             --blue: #235D8C;
             --green: #4F7760;
             --zalo: #0068FF;
-            --shadow-sm: 0 2px 10px rgba(54, 40, 34, 0.05);
-            --shadow-md: 0 10px 28px rgba(54, 40, 34, 0.08);
-            --radius: 16px;
+            --shadow-sm: 0 3px 14px rgba(54, 40, 34, 0.05);
+            --shadow-md: 0 12px 30px rgba(54, 40, 34, 0.08);
+            --radius: 18px;
             --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-            --font-heading: 'Lora', Georgia, serif;
-            --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -41,7 +44,7 @@
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
-            line-height: 1.65;
+            line-height: 1.55;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             overflow-x: clip;
@@ -123,23 +126,34 @@
         .main-content {
             flex: 1;
             min-width: 0;
-            padding: 1.75rem 2rem 3.5rem;
+            padding: 1.65rem 2.1rem 3.25rem;
+            max-width: 1440px;
         }
         .sidebar {
-            width: 280px;
-            background: var(--card-bg);
+            width: 272px;
+            background: var(--ivory);
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            padding: 1.35rem 1rem;
+            padding: 1.2rem 0.9rem;
             flex-shrink: 0;
             position: sticky;
             top: 0;
             height: 100vh;
             overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
             box-shadow: 4px 0 24px rgba(54, 40, 34, 0.04);
             z-index: 300;
         }
+        .sidebar::-webkit-scrollbar { width: 5px; }
+        .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+        .sidebar-divider { height: 1px; background: var(--border); margin: 0.45rem 0.4rem; opacity: 0.75; }
+        @keyframes adminSectionIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .admin-section { animation: adminSectionIn 0.26s var(--ease-smooth); }
         .sidebar-backdrop {
             position: fixed;
             inset: 0;
@@ -157,16 +171,23 @@
             pointer-events: auto;
         }
 
-        /* Thanh tiêu đề nội dung (không phải menu ngang) */
+        /* Thanh tiêu đề nội dung ấm áp kiểu executive dashboard */
         .page-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.45rem;
+            padding: 1.15rem 1.45rem;
+            background: var(--ivory);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+        .header-eyebrow {
+            display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.16em; color: var(--gold); margin-bottom: 2px;
         }
         .page-header-left {
             display: flex;
@@ -180,8 +201,9 @@
         }
         .page-title-wrap h1 {
             font-family: var(--font-heading);
-            font-size: 1.65rem;
-            font-weight: 600;
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
             color: var(--primary);
             line-height: 1.25;
         }
@@ -269,20 +291,20 @@
             color: var(--accent);
         }
         .sidebar-group-label {
-            font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-            letter-spacing: 0.9px; color: var(--text-muted);
-            padding: 0.45rem 0.7rem 0.35rem;
+            font-size: 0.69rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.12em; color: var(--gold);
+            padding: 0.5rem 0.7rem 0.25rem;
         }
         .sidebar-menu {
-            list-style: none; display: flex; flex-direction: column; gap: 4px;
-            margin-bottom: 1rem;
+            list-style: none; display: flex; flex-direction: column; gap: 3px;
+            margin-bottom: 0.65rem;
         }
         .sidebar-menu a, .sidebar-menu button.nav-item-btn {
             width: 100%; display: flex; align-items: center; justify-content: space-between;
-            gap: 8px; padding: 10px 12px; min-height: 42px; border-radius: 12px;
+            gap: 8px; padding: 9px 11px; min-height: 40px; border-radius: 12px;
             color: var(--primary); background: transparent; border: none;
             text-decoration: none; font-weight: 600;
-            font-size: 0.9rem; cursor: pointer;
+            font-size: 0.88rem; cursor: pointer;
             transition: background-color 0.3s var(--ease-smooth), color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
             text-align: left;
         }
@@ -309,6 +331,16 @@
             padding-top: 1rem; border-top: 1px solid var(--border); margin-top: auto;
             display: flex; flex-direction: column; gap: 8px;
         }
+        .sidebar-social-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 2px;
+        }
+        .sidebar-social-link {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            padding: 7px 8px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--card-bg); color: var(--primary); font-size: 0.78rem; font-weight: 700;
+            text-decoration: none; transition: border-color 0.2s ease, color 0.2s ease;
+        }
+        .sidebar-social-link:hover { border-color: var(--accent); color: var(--accent); }
 
         /* --- KPI SUMMARY CARDS --- */
         .kpi-grid {
@@ -318,7 +350,7 @@
             margin-bottom: 1.35rem;
         }
         .kpi-card {
-            background: var(--card-bg);
+            background: var(--ivory);
             border: 1px solid var(--border);
             border-radius: var(--radius);
             padding: 1.2rem 1.3rem;
@@ -327,9 +359,9 @@
             position: relative; overflow: hidden; cursor: pointer;
             transition: transform 0.32s var(--ease-smooth), box-shadow 0.32s var(--ease-smooth), border-color 0.32s var(--ease-smooth);
         }
-        .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--gold-soft); }
         .kpi-card::before {
-            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
             background: var(--primary);
         }
         .kpi-card.kpi-blue::before { background: var(--blue); }
@@ -337,15 +369,70 @@
         .kpi-card.kpi-green::before { background: var(--sage); }
         .kpi-card.kpi-red::before { background: var(--red); }
         .kpi-top {
-            display: flex; justify-content: space-between; align-items: center;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
             font-size: 0.78rem; font-weight: 700; color: var(--text-muted);
             text-transform: uppercase; letter-spacing: 0.5px;
         }
+        .kpi-icon {
+            width: 30px; height: 30px; border-radius: 9px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; flex-shrink: 0;
+        }
         .kpi-value {
-            font-family: var(--font-heading); font-size: 1.65rem; font-weight: 600;
+            font-family: var(--font-heading); font-size: 1.62rem; font-weight: 700;
+            letter-spacing: -0.02em;
             color: var(--primary); margin: 2px 0; font-variant-numeric: tabular-nums;
         }
         .kpi-sub { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+
+        /* --- EXECUTIVE OVERVIEW HUB & RECENT PANELS --- */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 1.35rem;
+            margin-bottom: 1.35rem;
+        }
+        .ov-list { display: flex; flex-direction: column; gap: 8px; }
+        .ov-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 10px 12px; border-radius: 12px;
+            background: var(--surface-soft); border: 1px solid var(--border);
+        }
+        .ov-item-main { min-width: 0; flex: 1; }
+        .ov-item-title {
+            font-size: 0.88rem; font-weight: 700; color: var(--primary);
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        }
+        .ov-item-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+        .ov-empty {
+            padding: 1.35rem 1rem; text-align: center; color: var(--text-muted);
+            font-size: 0.86rem; background: var(--surface-soft);
+            border-radius: 12px; border: 1px dashed var(--border);
+        }
+        .workflow-hub-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+        .workflow-tile {
+            text-align: left; background: var(--ivory); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1rem 1.1rem; cursor: pointer;
+            display: flex; flex-direction: column; gap: 6px;
+            transition: transform 0.25s var(--ease-smooth), border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .workflow-tile:hover {
+            transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow-md);
+        }
+        .workflow-tile-top {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .workflow-tile-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: #FBF0EA; color: var(--accent);
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .workflow-tile strong { font-family: var(--font-heading); font-size: 0.98rem; color: var(--primary); }
+        .workflow-tile p { font-size: 0.79rem; color: var(--text-muted); line-height: 1.45; }
 
         /* --- THANH CÔNG CỤ NHANH (QUICK ACTIONS BAR) --- */
         .quick-bar {
@@ -380,8 +467,9 @@
         .card h3, .card-header-title {
             font-family: var(--font-heading);
             color: var(--primary);
-            font-size: 1.14rem;
-            font-weight: 600;
+            font-size: 1.12rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
             margin-bottom: 1.1rem;
             border-bottom: 1.5px solid var(--surface-soft);
             padding-bottom: 0.75rem;
@@ -447,6 +535,8 @@
         .btn-light:hover { border-color: var(--accent); color: var(--accent); }
         .btn-xs, .btn-small, .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
         .action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .action-group.nowrap { flex-wrap: nowrap; white-space: nowrap; }
+        .td-actions { text-align: right; white-space: nowrap; }
 
         /* --- BADGES & CHIPS --- */
         .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -459,6 +549,56 @@
             color: var(--primary-light); border-radius: 7px; padding: 2px 7px; font-size: 0.74rem;
             font-weight: 600; margin: 2px 4px 2px 0;
         }
+        .cat-pill-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+            background: var(--gold-soft); color: var(--primary); margin-left: 6px; vertical-align: middle;
+        }
+        .inline-cat-select {
+            padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--ivory); color: var(--primary); font-size: 0.8rem;
+            font-weight: 700; cursor: pointer; min-width: 136px; max-width: 175px;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        .inline-cat-select:hover { border-color: var(--accent); background: #FFF; }
+        .inline-cat-select:focus { outline: none; border-color: var(--accent); }
+        .cat-preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+        .cat-chip-btn {
+            padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--surface-soft); color: var(--text-muted); font-size: 0.75rem;
+            font-weight: 600; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+        }
+        .cat-chip-btn:hover, .cat-chip-btn.active { background: var(--primary); border-color: var(--primary); color: #FFF9EB; }
+        .cat-summary-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 1rem; align-items: center; }
+        .cat-summary-chip {
+            border: 1px solid var(--border); background: var(--ivory); color: var(--primary);
+            padding: 5px 11px; border-radius: 999px; font-size: 0.79rem; font-weight: 600;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+        }
+        .cat-summary-chip:hover { border-color: var(--accent); color: var(--accent); }
+        .cat-summary-chip.active { background: var(--primary); border-color: var(--primary); color: #FFF; }
+        .cat-chip-count {
+            background: var(--surface-soft); color: var(--text-muted); border-radius: 999px;
+            padding: 1px 7px; font-size: 0.71rem; font-weight: 700; font-variant-numeric: tabular-nums;
+        }
+        .cat-summary-chip.active .cat-chip-count { background: rgba(255,255,255,0.22); color: #FFF; }
+        .cat-mgr-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 9px 11px; border-radius: 11px; background: var(--surface-soft);
+            border: 1px solid var(--border); margin-bottom: 7px;
+        }
+        .admin-toast {
+            position: fixed; bottom: 22px; right: 22px; z-index: 2000;
+            background: var(--primary); color: #FFF; padding: 10px 16px;
+            border-radius: 12px; font-size: 0.85rem; font-weight: 600;
+            box-shadow: 0 12px 28px rgba(54, 40, 34, 0.24);
+            opacity: 0; transform: translateY(12px); pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s var(--ease-smooth);
+        }
+        .admin-toast.show { opacity: 1; transform: translateY(0); }
+        .admin-toast.ok { background: var(--sage); }
+        .admin-toast.err { background: var(--red); }
         .preview-img { width: 60px; height: 60px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
         .prod-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; }
 
@@ -512,7 +652,7 @@
         }
         .studio-wrapper {
             display: grid;
-            grid-template-columns: 1.15fr 0.85fr;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
             gap: 1.35rem;
             align-items: start;
         }
@@ -653,6 +793,9 @@
             .preview-sticky { position: static; }
             .status-overview { grid-template-columns: 1fr 1fr; }
         }
+        @media (max-width: 1080px) {
+            .overview-grid { grid-template-columns: 1fr; }
+        }
         @media (max-width: 960px) {
             .main-content { padding: 1.15rem 1rem 2.5rem; }
             .mobile-drawer-btn { display: inline-flex; }
@@ -715,78 +858,93 @@
                 <button type="button" class="sidebar-close-btn" onclick="window.toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
             </div>
 
-            <div class="sidebar-group-label">Menu Dashboard</div>
-            <ul class="sidebar-menu" id="sidebarSectionNav">
-                <li>
-                    <button type="button" class="nav-item-btn active" data-sec="all" onclick="window.switchAdminSection('all')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-                            <span>Tổng quan hệ thống</span>
-                        </span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="orders" onclick="window.switchAdminSection('orders')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                            <span>Đơn hàng trực tiếp</span>
-                        </span>
-                        <span class="nav-counter warn" id="navPendingOrdersCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="menu" onclick="window.switchAdminSection('menu')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-                            <span>Thực đơn &amp; Công thức</span>
-                        </span>
-                        <span class="nav-counter" id="navProductsCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="inventory" onclick="window.switchAdminSection('inventory')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                            <span>Kho nguyên liệu</span>
-                        </span>
-                        <span class="nav-counter" id="navInventoryCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="events" onclick="window.switchAdminSection('events')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            <span>Sự kiện &amp; Chiến dịch</span>
-                        </span>
-                        <span class="nav-counter" id="navEventStatusBadge">Tắt</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="vouchers" onclick="window.switchAdminSection('vouchers')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                            <span>Mã giảm giá / Voucher</span>
-                        </span>
-                        <span class="nav-counter" id="navVouchersCount">0</span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="finance" onclick="window.switchAdminSection('finance')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                            <span>Tài chính &amp; Mã QR</span>
-                        </span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="nav-item-btn" data-sec="zalo" onclick="window.switchAdminSection('zalo')">
-                        <span class="nav-label">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                            <span>Kết nối Zalo 24/7</span>
-                        </span>
-                    </button>
-                </li>
-            </ul>
+            <div id="sidebarSectionNav">
+                <div class="sidebar-group-label">Tổng Quan</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <button type="button" class="nav-item-btn active" data-sec="all" onclick="window.switchAdminSection('all')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                                <span>Tổng quan hệ thống</span>
+                            </span>
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="sidebar-group-label">Vận Hành Quán</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="orders" onclick="window.switchAdminSection('orders')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                <span>Đơn hàng trực tiếp</span>
+                            </span>
+                            <span class="nav-counter warn" id="navPendingOrdersCount">0</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="menu" onclick="window.switchAdminSection('menu')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                                <span>Thực đơn &amp; Công thức</span>
+                            </span>
+                            <span class="nav-counter" id="navProductsCount">0</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="inventory" onclick="window.switchAdminSection('inventory')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                <span>Kho nguyên liệu</span>
+                            </span>
+                            <span class="nav-counter" id="navInventoryCount">0</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="sidebar-group-label">Marketing &amp; Ưu Đãi</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="events" onclick="window.switchAdminSection('events')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                <span>Sự kiện &amp; Chiến dịch</span>
+                            </span>
+                            <span class="nav-counter" id="navEventStatusBadge">Tắt</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="vouchers" onclick="window.switchAdminSection('vouchers')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                <span>Mã giảm giá / Voucher</span>
+                            </span>
+                            <span class="nav-counter" id="navVouchersCount">0</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="sidebar-group-label">Tài Chính &amp; Hệ Thống</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="finance" onclick="window.switchAdminSection('finance')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                <span>Tài chính &amp; Mã QR</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item-btn" data-sec="zalo" onclick="window.switchAdminSection('zalo')">
+                            <span class="nav-label">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                <span>Kết nối Zalo 24/7</span>
+                            </span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="sidebar-divider"></div>
 
             <div class="sidebar-group-label">Chuyển Nhanh</div>
             <ul class="sidebar-menu">
@@ -820,6 +978,10 @@
             </ul>
 
             <div class="sidebar-footer">
+                <div class="sidebar-social-row">
+                    <a href="https://www.facebook.com/profile.php?id=61594467088215" target="_blank" rel="noopener noreferrer" class="sidebar-social-link">Facebook</a>
+                    <a href="https://www.tiktok.com/@medakblab" target="_blank" rel="noopener noreferrer" class="sidebar-social-link">TikTok</a>
+                </div>
                 <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.refreshAllCloudData()">Làm mới dữ liệu</button>
                 <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.openChangePassModal()">Đổi mật khẩu (Admin &amp; Bếp)</button>
                 <button type="button" class="btn btn-danger" style="width:100%;" onclick="window.logoutAdmin()">Đăng Xuất</button>
@@ -836,11 +998,14 @@
                         <span>Menu</span>
                     </button>
                     <div class="page-title-wrap">
+                        <span class="header-eyebrow" id="adminFlowEyebrow">TỔNG QUAN · BẢNG ĐIỀU KHIỂN</span>
                         <h1 id="adminPageTitle">Tổng Quan Hệ Thống</h1>
                         <p id="adminPageSubtitle">Theo dõi đơn hàng, kho nguyên liệu và doanh thu theo thời gian thực</p>
                     </div>
                 </div>
                 <div class="page-header-meta">
+                    <button type="button" id="btnBackOverview" class="btn btn-outline btn-small" style="display:none;" onclick="window.switchAdminSection('all')">← Tổng quan</button>
+                    <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-light btn-small">Xem trang khách ↗</a>
                     <span class="sync-pill"><span class="sync-dot"></span> <span id="lastSyncTimeText">Cloud Realtime</span></span>
                 </div>
             </div>
@@ -848,22 +1013,34 @@
             <!-- 1. HÀNG THẺ CHỈ SỐ KPI TRỰC QUAN -->
             <div class="kpi-grid" id="kpiGrid">
                 <div class="kpi-card kpi-blue" onclick="window.switchAdminSection('orders')">
-                    <div class="kpi-top"><span>Doanh Thu Hôm Nay</span></div>
+                    <div class="kpi-top">
+                        <span>Doanh Thu Hôm Nay</span>
+                        <span class="kpi-icon" style="background:#EBF3FF; color:var(--blue);" aria-hidden="true">₫</span>
+                    </div>
                     <div class="kpi-value" id="kpiTodayRevenue" style="color: var(--blue);">0 đ</div>
                     <div class="kpi-sub" id="kpiTodayOrdersSub">0 đơn hôm nay · 0 ly</div>
                 </div>
                 <div class="kpi-card kpi-amber" onclick="window.switchAdminSection('orders')">
-                    <div class="kpi-top"><span>Đơn Chờ Pha Chế</span></div>
+                    <div class="kpi-top">
+                        <span>Đơn Chờ Pha Chế</span>
+                        <span class="kpi-icon" style="background:#FFF4E6; color:var(--amber);" aria-hidden="true">☕</span>
+                    </div>
                     <div class="kpi-value" id="kpiPendingOrders" style="color: var(--amber);">0 đơn</div>
                     <div class="kpi-sub" id="kpiTotalOrdersSub">Tổng cộng 0 đơn trên hệ thống</div>
                 </div>
                 <div class="kpi-card kpi-green" onclick="window.switchAdminSection('finance')">
-                    <div class="kpi-top"><span>Lãi Ròng Ước Tính</span></div>
+                    <div class="kpi-top">
+                        <span>Lãi Ròng Ước Tính</span>
+                        <span class="kpi-icon" style="background:var(--sage-soft); color:var(--sage);" aria-hidden="true">📈</span>
+                    </div>
                     <div class="kpi-value" id="kpiProfitVal" style="color: var(--sage);">0 đ</div>
                     <div class="kpi-sub">Tự động trừ chi phí nguyên liệu &amp; cố định</div>
                 </div>
                 <div class="kpi-card kpi-red" onclick="window.switchAdminSection('inventory')">
-                    <div class="kpi-top"><span>Tình Trạng Kho &amp; Món</span></div>
+                    <div class="kpi-top">
+                        <span>Tình Trạng Kho &amp; Món</span>
+                        <span class="kpi-icon" style="background:#FDF1F0; color:var(--red);" aria-hidden="true">📦</span>
+                    </div>
                     <div class="kpi-value" id="kpiStockHealth" style="color: var(--sage);">Ổn định</div>
                     <div class="kpi-sub" id="kpiStockSub">Đang kiểm tra tồn kho...</div>
                 </div>
@@ -881,8 +1058,96 @@
                 </div>
             </div>
 
+            <!-- 2B. TỔNG QUAN ĐIỀU PHỐI LUỒNG (CHỈ HIỂN THỊ Ở TAB TỔNG QUAN) -->
+            <div class="admin-section" data-section="all" id="sec-overview">
+                <div class="overview-grid">
+                    <div class="card" style="margin-bottom:0;">
+                        <h3>
+                            <span>Đơn Hàng Gần Đây</span>
+                            <div class="action-group nowrap">
+                                <a href="donhang.html" class="btn btn-light btn-small">Mở Bếp ↗</a>
+                                <button type="button" class="btn btn-primary btn-small" onclick="window.switchAdminSection('orders')">Quản lý đơn →</button>
+                            </div>
+                        </h3>
+                        <div class="ov-list" id="ovRecentOrders">
+                            <div class="ov-empty">Đang đồng bộ danh sách đơn hàng...</div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom:0;">
+                        <h3>
+                            <span>Cảnh Báo Kho &amp; Thực Đơn</span>
+                            <div class="action-group nowrap">
+                                <button type="button" class="btn btn-light btn-small" onclick="window.switchAdminSection('inventory')">Kho →</button>
+                                <button type="button" class="btn btn-light btn-small" onclick="window.switchAdminSection('menu')">Thực đơn →</button>
+                            </div>
+                        </h3>
+                        <div class="ov-list" id="ovStockAlerts">
+                            <div class="ov-empty">Đang kiểm tra tồn kho nguyên liệu...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:0;">
+                    <h3>
+                        <span>Điều Hướng Theo Từng Luồng Công Việc</span>
+                        <span style="font-size:0.8rem; font-family:var(--font-body); font-weight:500; color:var(--text-muted);">Chọn đúng khu vực để thao tác tập trung, không chồng chéo</span>
+                    </h3>
+                    <div class="workflow-hub-grid" id="ovWorkflowHub">
+                        <button type="button" class="workflow-tile" onclick="window.switchAdminSection('orders')">
+                            <div class="workflow-tile-top">
+                                <span class="workflow-tile-icon" aria-hidden="true">🧾</span>
+                                <span class="badge badge-warning" id="hubOrdersBadge">0 chờ</span>
+                            </div>
+                            <strong>Đơn Hàng Trực Tiếp</strong>
+                            <p>Lọc đơn tại chỗ/ship, đổi trạng thái pha chế và đồng bộ với Quầy Bếp.</p>
+                        </button>
+                        <button type="button" class="workflow-tile" onclick="window.switchAdminSection('menu')">
+                            <div class="workflow-tile-top">
+                                <span class="workflow-tile-icon" aria-hidden="true">🧋</span>
+                                <span class="badge badge-info" id="hubMenuBadge">0 món</span>
+                            </div>
+                            <strong>Thực Đơn &amp; Thể Loại</strong>
+                            <p>Chỉnh sửa món nước, đổi thể loại 1 chạm, giá bán và công thức định lượng.</p>
+                        </button>
+                        <button type="button" class="workflow-tile" onclick="window.switchAdminSection('inventory')">
+                            <div class="workflow-tile-top">
+                                <span class="workflow-tile-icon" aria-hidden="true">📦</span>
+                                <span class="badge badge-success" id="hubInvBadge">0 NL</span>
+                            </div>
+                            <strong>Kho Nguyên Liệu</strong>
+                            <p>Theo dõi tồn kho realtime, nhập lô hàng mới và kiểm soát định mức.</p>
+                        </button>
+                        <button type="button" class="workflow-tile" onclick="window.switchAdminSection('events')">
+                            <div class="workflow-tile-top">
+                                <span class="workflow-tile-icon" aria-hidden="true">✨</span>
+                                <span class="badge badge-success" id="hubEventBadge">Đang tắt</span>
+                            </div>
+                            <strong>Studio Sự Kiện</strong>
+                            <p>Thiết kế banner, countdown, hiệu ứng mùa và popup chào mừng trang chủ.</p>
+                        </button>
+                        <button type="button" class="workflow-tile" onclick="window.switchAdminSection('vouchers')">
+                            <div class="workflow-tile-top">
+                                <span class="workflow-tile-icon" aria-hidden="true">🎟️</span>
+                                <span class="badge badge-info" id="hubVoucherBadge">0 mã</span>
+                            </div>
+                            <strong>Mã Giảm Giá / Voucher</strong>
+                            <p>Tạo mã ưu đãi theo % hoặc tiền mặt, đặt hạn dùng và giới hạn lượt.</p>
+                        </button>
+                        <button type="button" class="workflow-tile" onclick="window.switchAdminSection('finance')">
+                            <div class="workflow-tile-top">
+                                <span class="workflow-tile-icon" aria-hidden="true">💳</span>
+                                <span class="badge badge-info" id="hubFinanceBadge">VietQR</span>
+                            </div>
+                            <strong>Tài Chính &amp; VietQR</strong>
+                            <p>Tính lãi ròng, cập nhật chi phí vận hành và cấu hình mã QR thanh toán.</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- 3. QUẢN LÝ ĐƠN HÀNG TRỰC TIẾP (REALTIME) -->
-            <div class="card admin-section" data-section="orders" id="sec-orders">
+            <div class="card admin-section" data-section="orders" id="sec-orders" style="display:none;">
                 <h3>
                     <span>Đơn Hàng Trực Tiếp (Realtime)</span>
                     <a href="donhang.html" class="btn btn-accent btn-small">Mở Màn Hình Bếp ↗</a>
@@ -914,7 +1179,7 @@
                                 <th>Chi Tiết Món Đặt</th>
                                 <th style="text-align: right;">Tổng Tiền</th>
                                 <th style="text-align: center;">Trạng Thái</th>
-                                <th style="width: 170px; text-align: right;">Thao Tác</th>
+                                <th style="width: 185px; text-align: right;">Thao Tác</th>
                             </tr>
                         </thead>
                         <tbody id="adminOrdersTable">
@@ -924,56 +1189,72 @@
                 </div>
             </div>
 
-            <!-- 4. QUẢN LÝ THỰC ĐƠN & KHO NGUYÊN LIỆU -->
-            <div class="grid-2 admin-section" data-section="menu inventory" id="sec-stock-grid">
-                <div class="card" id="sec-inventory" style="margin-bottom: 0;">
-                    <h3>
-                        <span>Kho Nguyên Liệu</span>
-                        <button type="button" class="btn btn-primary btn-small" onclick="window.openIngredientModal()">+ Thêm Nguyên Liệu</button>
-                    </h3>
-                    <div class="table-toolbar">
-                        <div class="toolbar-group">
-                            <input type="text" id="invSearchInput" class="search-input" style="min-width:140px;" placeholder="Tìm nguyên liệu..." oninput="window.renderInventory()">
-                            <select id="invFilterSelect" class="filter-select" onchange="window.renderInventory()">
-                                <option value="all">Tất cả</option>
-                                <option value="low">Sắp hết / Hết</option>
-                                <option value="ok">Đầy đủ</option>
-                            </select>
-                        </div>
+            <!-- 4A. QUẢN LÝ THỰC ĐƠN & CÔNG THỨC (LUỒNG RIÊNG FULL-WIDTH) -->
+            <div class="card admin-section" data-section="menu" id="sec-menu" style="display:none;">
+                <h3>
+                    <span>Thực Đơn &amp; Công Thức</span>
+                    <div class="action-group nowrap">
+                        <button type="button" class="btn btn-outline btn-small" onclick="window.openCategoryManagerModal()">Quản lý thể loại</button>
+                        <button type="button" class="btn btn-primary btn-small" onclick="window.openProductModal()">+ Thêm Món</button>
                     </div>
-                    <div class="table-responsive">
-                        <table style="font-size: 0.88rem;">
-                            <thead>
-                                <tr><th>Tên &amp; Tồn Kho</th><th>Trạng Thái</th><th style="width: 165px; text-align: right;">Thao tác</th></tr>
-                            </thead>
-                            <tbody id="inventoryTable"></tbody>
-                        </table>
+                </h3>
+                <div class="table-toolbar">
+                    <div class="toolbar-group">
+                        <input type="text" id="prodSearchInput" class="search-input" style="min-width:160px;" placeholder="Tìm tên đồ uống..." oninput="window.renderProducts()">
+                        <select id="prodCategoryFilter" class="filter-select" onchange="window.renderProducts()">
+                            <option value="all">Tất cả thể loại</option>
+                        </select>
+                        <select id="prodFilterSelect" class="filter-select" onchange="window.renderProducts()">
+                            <option value="all">Tất cả món</option>
+                            <option value="out">Tạm hết / Sắp hết</option>
+                            <option value="ready">Sẵn sàng bán</option>
+                        </select>
                     </div>
                 </div>
+                <div class="cat-summary-bar" id="adminCatSummaryBar" aria-label="Lọc nhanh theo thể loại"></div>
+                <div class="table-responsive">
+                    <table style="font-size: 0.88rem;">
+                        <thead>
+                            <tr>
+                                <th>Món, Giá &amp; Định Lượng</th>
+                                <th style="width: 185px;">Thể Loại</th>
+                                <th style="width: 145px;">Khả Năng Bán</th>
+                                <th style="width: 136px; text-align: right;">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productStockTable"></tbody>
+                    </table>
+                </div>
+            </div>
 
-                <div class="card" id="sec-menu" style="margin-bottom: 0;">
-                    <h3>
-                        <span>Thực Đơn &amp; Công Thức</span>
-                        <button type="button" class="btn btn-primary btn-small" onclick="window.openProductModal()">+ Thêm Món</button>
-                    </h3>
-                    <div class="table-toolbar">
-                        <div class="toolbar-group">
-                            <input type="text" id="prodSearchInput" class="search-input" style="min-width:140px;" placeholder="Tìm tên đồ uống..." oninput="window.renderProducts()">
-                            <select id="prodFilterSelect" class="filter-select" onchange="window.renderProducts()">
-                                <option value="all">Tất cả món</option>
-                                <option value="out">Tạm hết / Sắp hết</option>
-                                <option value="ready">Sẵn sàng bán</option>
-                            </select>
-                        </div>
+            <!-- 4B. QUẢN LÝ KHO NGUYÊN LIỆU (LUỒNG RIÊNG FULL-WIDTH) -->
+            <div class="card admin-section" data-section="inventory" id="sec-inventory" style="display:none;">
+                <h3>
+                    <span>Kho Nguyên Liệu</span>
+                    <button type="button" class="btn btn-primary btn-small" onclick="window.openIngredientModal()">+ Thêm Nguyên Liệu</button>
+                </h3>
+                <div class="table-toolbar">
+                    <div class="toolbar-group">
+                        <input type="text" id="invSearchInput" class="search-input" style="min-width:160px;" placeholder="Tìm nguyên liệu..." oninput="window.renderInventory()">
+                        <select id="invFilterSelect" class="filter-select" onchange="window.renderInventory()">
+                            <option value="all">Tất cả</option>
+                            <option value="low">Sắp hết / Hết</option>
+                            <option value="ok">Đầy đủ</option>
+                        </select>
                     </div>
-                    <div class="table-responsive">
-                        <table style="font-size: 0.88rem;">
-                            <thead>
-                                <tr><th>Tên Món, Giá &amp; Định Lượng</th><th>Khả năng bán</th><th style="width: 130px; text-align: right;">Thao tác</th></tr>
-                            </thead>
-                            <tbody id="productStockTable"></tbody>
-                        </table>
-                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table style="font-size: 0.88rem;">
+                        <thead>
+                            <tr>
+                                <th>Tên Nguyên Liệu</th>
+                                <th style="width: 165px;">Tồn Kho Hiện Tại</th>
+                                <th style="width: 135px;">Trạng Thái</th>
+                                <th style="width: 225px; text-align: right;">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTable"></tbody>
+                    </table>
                 </div>
             </div>
 
@@ -1334,7 +1615,7 @@
             </div>
 
             <!-- 6. QUẢN LÝ VOUCHER -->
-            <div class="card admin-section" data-section="vouchers" id="sec-vouchers">
+            <div class="card admin-section" data-section="vouchers" id="sec-vouchers" style="display:none;">
                 <h3>
                     <span>Mã Giảm Giá / Voucher</span>
                     <button type="button" class="btn btn-accent btn-small" onclick="window.openVoucherModal()">+ Thêm Voucher Mới</button>
@@ -1348,7 +1629,7 @@
                                 <th>Điều Kiện &amp; Hạn Dùng</th>
                                 <th style="text-align: center;">Đã Dùng</th>
                                 <th style="text-align: center;">Trạng Thái</th>
-                                <th style="width: 175px; text-align: right;">Thao Tác</th>
+                                <th style="width: 210px; text-align: right;">Thao Tác</th>
                             </tr>
                         </thead>
                         <tbody id="vouchersTable">
@@ -1359,7 +1640,7 @@
             </div>
 
             <!-- 7. BÁO CÁO TÀI CHÍNH & CẤU HÌNH THANH TOÁN QR -->
-            <div class="admin-section" data-section="finance" id="sec-finance">
+            <div class="admin-section" data-section="finance" id="sec-finance" style="display:none;">
                 <div class="card">
                     <h3>
                         <span>Tài Chính &amp; Tính Lợi Nhuận</span>
@@ -1453,7 +1734,7 @@
             </div>
 
             <!-- 8. KẾT NỐI ZALO 24/7 -->
-            <div class="admin-section" data-section="zalo" id="sec-zalo">
+            <div class="admin-section" data-section="zalo" id="sec-zalo" style="display:none;">
                 <div class="card zalo-card">
                     <h3>
                         <span>Kết Nối Zalo - Báo Cáo Tự Động 24/7</span>
@@ -1648,7 +1929,63 @@
     </div>
 
     <div id="modalIngredient" class="modal"><div class="modal-content"><div class="modal-header" id="ingModalTitle">Thêm Nguyên Liệu Mới</div><input type="hidden" id="ingEditId"><div class="input-group"><label>Tên Nguyên Liệu</label><input type="text" id="ingName"></div><div class="form-row"><div class="input-group"><label>Số lượng</label><input type="number" id="ingQuantity"></div><div class="input-group"><label>Đơn vị (g, ml...)</label><input type="text" id="ingUnit"></div></div><div class="input-group" id="ingCostGroup"><label>Chi phí nhập ban đầu (VNĐ)</label><input type="number" id="ingCost"></div><div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1rem;"><button type="button" class="btn btn-outline" onclick="window.closeModals()">Hủy</button><button type="button" class="btn btn-accent" onclick="window.saveIngredient()">Lưu Nguyên Liệu</button></div></div></div>
-    <div id="modalProduct" class="modal"><div class="modal-content"><div class="modal-header" id="prodModalTitle">Thêm Sản Phẩm Mới</div><input type="hidden" id="prodEditId"><div class="input-group"><label>Tên đồ uống</label><input type="text" id="pName"></div><div class="input-group"><label>Mô tả đồ uống</label><textarea id="pDesc"></textarea></div><div class="input-group"><label>Giá bán (VNĐ)</label><input type="number" id="pPrice"></div><div class="input-group"><label>Hình ảnh sản phẩm</label><input type="file" id="pFile" accept="image/*" onchange="window.previewImageProduct(event)"><input type="hidden" id="pImgBase64"><div style="margin-top: 8px;"><img id="imgPreview" class="preview-img" style="display:none;" src="" alt="Xem trước món"></div><div id="imgLoading" style="display:none; color: var(--accent); font-size: 0.85rem; font-weight: bold; margin-top: 5px;">Đang xử lý ảnh...</div></div><hr style="margin: 1.25rem 0; border: 0; border-top: 1px dashed var(--border);"><label style="font-size: 0.9rem; font-weight: 700; color:var(--primary);">Định lượng công thức:</label><div id="recipeInputs" style="margin-top: 10px; max-height: 150px; overflow-y: auto; background: var(--surface-soft); padding: 10px; border-radius: 10px; border:1px solid var(--border);"></div><div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.25rem;"><button type="button" class="btn btn-outline" onclick="window.closeModals()">Hủy</button><button type="button" class="btn btn-accent" id="btnSaveProduct" onclick="window.saveProduct()">Lưu Sản Phẩm</button></div></div></div>
+    <div id="modalProduct" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="prodModalTitle">Thêm Sản Phẩm Mới</div>
+            <input type="hidden" id="prodEditId">
+            <div class="input-group">
+                <label>Tên đồ uống / món</label>
+                <input type="text" id="pName" placeholder="VD: Trà đào cam sả">
+            </div>
+            <div class="form-row">
+                <div class="input-group">
+                    <label>Giá bán (VNĐ)</label>
+                    <input type="number" id="pPrice" placeholder="VD: 25000">
+                </div>
+                <div class="input-group">
+                    <label>Thể loại món</label>
+                    <input type="text" id="pCategory" list="prodCategoryList" placeholder="Chọn hoặc tự nhập..." oninput="window.syncProductCategoryChips()">
+                    <datalist id="prodCategoryList"></datalist>
+                </div>
+            </div>
+            <div class="input-group">
+                <label style="font-size:0.78rem; color:var(--text-muted);">Chọn nhanh thể loại:</label>
+                <div class="cat-preset-row" id="pCategoryPresets"></div>
+            </div>
+            <div class="input-group">
+                <label>Mô tả đồ uống</label>
+                <textarea id="pDesc" placeholder="Hương vị ngắn gọn truyền cảm hứng chữa lành..."></textarea>
+            </div>
+            <div class="input-group">
+                <label>Hình ảnh sản phẩm</label>
+                <input type="file" id="pFile" accept="image/*" onchange="window.previewImageProduct(event)">
+                <input type="hidden" id="pImgBase64">
+                <div style="margin-top: 8px;"><img id="imgPreview" class="preview-img" style="display:none;" src="" alt="Xem trước món"></div>
+                <div id="imgLoading" style="display:none; color: var(--accent); font-size: 0.85rem; font-weight: bold; margin-top: 5px;">Đang xử lý ảnh...</div>
+            </div>
+            <hr style="margin: 1.15rem 0; border: 0; border-top: 1px dashed var(--border);">
+            <label style="font-size: 0.9rem; font-weight: 700; color:var(--primary);">Định lượng công thức:</label>
+            <div id="recipeInputs" style="margin-top: 10px; max-height: 150px; overflow-y: auto; background: var(--surface-soft); padding: 10px; border-radius: 10px; border:1px solid var(--border);"></div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.25rem;">
+                <button type="button" class="btn btn-outline" onclick="window.closeModals()">Hủy</button>
+                <button type="button" class="btn btn-accent" id="btnSaveProduct" onclick="window.saveProduct()">Lưu Sản Phẩm</button>
+            </div>
+        </div>
+    </div>
+    <div id="modalManageCategories" class="modal">
+        <div class="modal-content" style="width: 480px;">
+            <div class="modal-header">Quản Lý Thể Loại Món</div>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:1rem;">Thêm thể loại mới, đổi tên hàng loạt hoặc xóa thể loại không còn dùng. Thay đổi tự động đồng bộ ra trang thực đơn.</p>
+            <div style="display:flex; gap:8px; margin-bottom:1rem;">
+                <input type="text" id="newCatNameInput" placeholder="Tên thể loại mới (VD: Matcha, Bánh ngọt)..." style="flex:1; padding:9px 12px; border:1.5px solid var(--border); border-radius:10px; font-size:0.9rem;">
+                <button type="button" class="btn btn-accent" style="white-space:nowrap;" onclick="window.addAdminCategory()">+ Thêm</button>
+            </div>
+            <div id="catManagerList" style="max-height:280px; overflow-y:auto;"></div>
+            <div style="display:flex; justify-content:flex-end; margin-top:1.1rem;">
+                <button type="button" class="btn btn-outline" onclick="window.closeModals()">Đóng</button>
+            </div>
+        </div>
+    </div>
     <div id="modalVoucher" class="modal"><div class="modal-content" style="width: 480px;"><div class="modal-header" id="voucherModalTitle">Thêm Voucher Mới</div><input type="hidden" id="vEditCode"><div class="form-row"><div class="input-group"><label>Mã Voucher (Chữ in hoa, không dấu)</label><input type="text" id="vCode" placeholder="VD: MEDA20" style="text-transform:uppercase; font-weight:700;"></div><div class="input-group"><label>Trạng thái</label><select id="vActive"><option value="true">Đang bật</option><option value="false">Tạm tắt</option></select></div></div><div class="input-group"><label>Mô tả ngắn</label><input type="text" id="vDesc" placeholder="VD: Giảm 20% mừng khai trương"></div><div class="form-row"><div class="input-group"><label>Loại giảm giá</label><select id="vType"><option value="percent">Giảm theo phần trăm (%)</option><option value="fixed">Giảm số tiền cố định (VNĐ)</option></select></div><div class="input-group"><label>Giá trị giảm (% hoặc VNĐ)</label><input type="number" id="vValue" placeholder="VD: 20 hoặc 15000"></div></div><div class="form-row"><div class="input-group"><label>Giảm tối đa (VNĐ, 0 = không giới hạn)</label><input type="number" id="vMaxDiscount" value="0"></div><div class="input-group"><label>Đơn tối thiểu (VNĐ, 0 = mọi đơn)</label><input type="number" id="vMinOrder" value="0"></div></div><div class="form-row"><div class="input-group"><label>Giới hạn lượt dùng (0 = không giới hạn)</label><input type="number" id="vUsageLimit" value="0"></div><div class="input-group"><label>Hạn sử dụng (tuỳ chọn)</label><input type="date" id="vExpiresAt"></div></div><div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.2rem;"><button type="button" class="btn btn-outline" onclick="window.closeModals()">Hủy</button><button type="button" class="btn btn-accent" onclick="window.saveVoucher()">Lưu Voucher</button></div></div></div>
 
     <!-- TÍCH HỢP FIREBASE REALTIME & STUDIO SỰ KIỆN -->
@@ -1675,6 +2012,8 @@
         let globalInventory = [];
         let globalOrders = [];
         let globalVouchers = [];
+        let customCategories = [];
+        let adminToastTimer = null;
         const ordersMap = new Map();
         const inventoryMap = new Map();
         const productsMap = new Map();
@@ -1759,14 +2098,14 @@
 
         // ======== ĐIỀU HƯỚNG TAB TRONG TRANG QUẢN TRỊ ========
         const SECTION_META = {
-            all: { title: 'Tổng Quan Hệ Thống', sub: 'Theo dõi đơn hàng, kho nguyên liệu và doanh thu theo thời gian thực' },
-            orders: { title: 'Đơn Hàng Trực Tiếp', sub: 'Quản lý đơn hàng realtime và đồng bộ với Quầy Pha Chế' },
-            menu: { title: 'Thực Đơn & Công Thức', sub: 'Cập nhật món nước, giá bán và định lượng nguyên liệu' },
-            inventory: { title: 'Kho Nguyên Liệu', sub: 'Theo dõi tồn kho, nhập lô hàng và cảnh báo sắp hết' },
-            events: { title: 'Studio Sự Kiện & Chiến Dịch', sub: 'Thiết kế banner, spotlight, voucher sự kiện và popup chào mừng cho trang chủ' },
-            vouchers: { title: 'Mã Giảm Giá / Voucher', sub: 'Tạo và kiểm soát điều kiện áp dụng các mã ưu đãi' },
-            finance: { title: 'Tài Chính & Mã VietQR', sub: 'Cập nhật chi phí, lợi nhuận ròng và tài khoản ngân hàng nhận tiền' },
-            zalo: { title: 'Kết Nối Zalo 24/7', sub: 'Cấu hình bot, webhook và lịch gửi báo cáo tự động' }
+            all: { eyebrow: 'TỔNG QUAN · BẢNG ĐIỀU KHIỂN', title: 'Tổng Quan Hệ Thống', sub: 'Theo dõi đơn hàng, kho nguyên liệu và doanh thu theo thời gian thực' },
+            orders: { eyebrow: 'VẬN HÀNH QUÁN · ĐƠN HÀNG', title: 'Đơn Hàng Trực Tiếp', sub: 'Quản lý đơn hàng realtime và đồng bộ với Quầy Pha Chế' },
+            menu: { eyebrow: 'VẬN HÀNH QUÁN · THỰC ĐƠN', title: 'Thực Đơn & Công Thức', sub: 'Cập nhật món nước, thể loại, giá bán và định lượng nguyên liệu' },
+            inventory: { eyebrow: 'VẬN HÀNH QUÁN · KHO NGUYÊN LIỆU', title: 'Kho Nguyên Liệu', sub: 'Theo dõi tồn kho, nhập lô hàng và cảnh báo sắp hết' },
+            events: { eyebrow: 'MARKETING · SỰ KIỆN TRANG CHỦ', title: 'Studio Sự Kiện & Chiến Dịch', sub: 'Thiết kế banner, spotlight, voucher sự kiện và popup chào mừng cho trang chủ' },
+            vouchers: { eyebrow: 'MARKETING · ƯU ĐÃI', title: 'Mã Giảm Giá / Voucher', sub: 'Tạo và kiểm soát điều kiện áp dụng các mã ưu đãi' },
+            finance: { eyebrow: 'TÀI CHÍNH · LỢI NHUẬN & VIETQR', title: 'Tài Chính & Mã VietQR', sub: 'Cập nhật chi phí, lợi nhuận ròng và tài khoản ngân hàng nhận tiền' },
+            zalo: { eyebrow: 'HỆ THỐNG · TỰ ĐỘNG HÓA ZALO', title: 'Kết Nối Zalo 24/7', sub: 'Cấu hình bot, webhook và lịch gửi báo cáo tự động' }
         };
 
         window.switchAdminSection = function(sec) {
@@ -1778,49 +2117,34 @@
             });
 
             if (SECTION_META[target]) {
+                if ($('adminFlowEyebrow')) $('adminFlowEyebrow').textContent = SECTION_META[target].eyebrow;
                 if ($('adminPageTitle')) $('adminPageTitle').textContent = SECTION_META[target].title;
                 if ($('adminPageSubtitle')) $('adminPageSubtitle').textContent = SECTION_META[target].sub;
             }
 
+            if ($('btnBackOverview')) $('btnBackOverview').style.display = target === 'all' ? 'none' : '';
             if ($('kpiGrid')) $('kpiGrid').style.display = target === 'all' ? '' : 'none';
             if ($('quickActionsBar')) $('quickActionsBar').style.display = target === 'all' ? '' : 'none';
 
-            const sections = document.querySelectorAll('.admin-section');
-            sections.forEach(el => {
-                if (target === 'all') {
-                    // Tổng quan giữ gọn: ẩn Studio Sự Kiện lớn (truy cập qua tab Sự Kiện hoặc nút nhanh)
-                    const isEvents = el.id === 'sec-events';
-                    el.style.display = isEvents ? 'none' : '';
-                    if (el.id === 'sec-stock-grid') {
-                        $('sec-inventory').style.display = '';
-                        $('sec-menu').style.display = '';
-                        el.style.gridTemplateColumns = '';
-                    }
-                } else {
-                    const tags = (el.getAttribute('data-section') || '').split(/\s+/);
-                    const match = tags.includes(target);
-                    el.style.display = match ? '' : 'none';
-                    if (el.id === 'sec-stock-grid' && match) {
-                        $('sec-inventory').style.display = (target === 'inventory') ? '' : 'none';
-                        $('sec-menu').style.display = (target === 'menu') ? '' : 'none';
-                        el.style.gridTemplateColumns = '1fr';
-                    }
-                }
+            document.querySelectorAll('.admin-section').forEach(el => {
+                const tags = (el.getAttribute('data-section') || '').split(/\s+/);
+                el.style.display = tags.includes(target) ? '' : 'none';
             });
 
-            if (target === 'events') {
+            if (target === 'all') {
+                renderOverviewSummary();
+            } else if (target === 'events') {
                 renderEventProductsPicker();
                 window.syncEventPreview();
             }
 
             window.toggleMobileSidebar(false);
+            window.scrollTo({ top: 0, behavior: 'instant' });
         };
 
         function applyInitialHashSection() {
             const rawHash = (window.location.hash || '').replace(/^#/, '').trim();
-            if (rawHash && SECTION_META[rawHash]) {
-                window.switchAdminSection(rawHash);
-            }
+            window.switchAdminSection((rawHash && SECTION_META[rawHash]) ? rawHash : 'all');
         }
         window.addEventListener('hashchange', applyInitialHashSection);
 
@@ -2464,10 +2788,16 @@
 
         function updateSidebarEventBadge(cfg) {
             const badge = $('navEventStatusBadge');
-            if (!badge) return;
             const anyOn = Boolean(cfg && (cfg.isActive || cfg.sectionActive || cfg.popupActive));
-            badge.textContent = anyOn ? 'Bật' : 'Tắt';
-            badge.className = 'nav-counter ' + (anyOn ? 'on' : '');
+            if (badge) {
+                badge.textContent = anyOn ? 'Bật' : 'Tắt';
+                badge.className = 'nav-counter ' + (anyOn ? 'on' : '');
+            }
+            const hubBadge = $('hubEventBadge');
+            if (hubBadge) {
+                hubBadge.textContent = anyOn ? 'Đang bật' : 'Đang tắt';
+                hubBadge.className = 'badge ' + (anyOn ? 'badge-success' : 'badge-warning');
+            }
         }
 
         window.syncEventPreview = function() {
@@ -2720,15 +3050,20 @@
         async function loadAllData() {
             showLoader();
             try {
-                const [eventSnap, bankSnap, finSnap, zaloCfg, invSnap, prodSnap, voucherSnap] = await Promise.all([
+                const [eventSnap, bankSnap, finSnap, zaloCfg, invSnap, prodSnap, voucherSnap, catSnap] = await Promise.all([
                     getDoc(doc(db, "config", "event")),
                     getDoc(doc(db, "config", "bank")),
                     getDoc(doc(db, "config", "finance")),
                     callFn('getZaloConfig', { force: true }).catch(() => null),
                     getDocs(collection(db, "inventory")),
                     getDocs(collection(db, "products")),
-                    getDocs(collection(db, "vouchers")).catch(() => ({ docs: [] }))
+                    getDocs(collection(db, "vouchers")).catch(() => ({ docs: [] })),
+                    getDoc(doc(db, "config", "categories")).catch(() => null)
                 ]);
+
+                customCategories = (catSnap && catSnap.exists() && Array.isArray(catSnap.data().items))
+                    ? catSnap.data().items.map(s => String(s).trim()).filter(Boolean)
+                    : [];
 
                 // 1. Nạp Inventory, Products, Vouchers trước để Event Studio render picker đầy đủ
                 inventoryMap.clear();
@@ -2839,6 +3174,10 @@
 
             const lowOrOutIngs = globalInventory.filter(i => Number(i.quantity) <= 50).length;
             const outProds = globalProducts.filter(p => calcProductMaxCups(p, globalInventory) === 0).length;
+            if ($('navInventoryCount')) {
+                $('navInventoryCount').textContent = globalInventory.length;
+                $('navInventoryCount').className = 'nav-counter ' + (lowOrOutIngs > 0 ? 'warn' : '');
+            }
             const healthEl = $('kpiStockHealth');
             const subEl = $('kpiStockSub');
             if (healthEl && subEl) {
@@ -2852,6 +3191,91 @@
                     subEl.textContent = `${globalInventory.length} nguyên liệu · ${globalProducts.length} món sẵn sàng`;
                 }
             }
+            renderOverviewSummary();
+        }
+
+        function renderOverviewSummary() {
+            const recBox = $('ovRecentOrders');
+            if (recBox) {
+                const pendingFirst = [
+                    ...globalOrders.filter(o => o.status !== 'Hoàn thành'),
+                    ...globalOrders.filter(o => o.status === 'Hoàn thành')
+                ].slice(0, 5);
+                if (!pendingFirst.length) {
+                    recBox.innerHTML = '<div class="ov-empty">Chưa có đơn hàng nào hôm nay.</div>';
+                } else {
+                    recBox.innerHTML = pendingFirst.map(o => {
+                        const isDone = o.status === 'Hoàn thành';
+                        const cupCount = Array.isArray(o.items) ? o.items.reduce((s, it) => s + Number(it.quantity || 0), 0) : 0;
+                        const statusPill = isDone
+                            ? '<span class="badge badge-success">Hoàn thành</span>'
+                            : '<span class="badge badge-warning">Chờ pha chế</span>';
+                        return `<div class="ov-item">
+                            <div class="ov-item-main">
+                                <div class="ov-item-title">
+                                    <span class="num-tab" style="color:var(--accent);">#${o.queueNumber || '-'}</span>
+                                    <span>${escapeHtml(o.customerName || 'Khách hàng')}</span>
+                                    ${statusPill}
+                                </div>
+                                <div class="ov-item-sub num-tab">${cupCount} ly · ${Number(o.total || 0).toLocaleString('vi-VN')} đ · ${escapeHtml(o.createdAt || getOrderDateKeyVN(o))}</div>
+                            </div>
+                            <div class="action-group nowrap">
+                                ${!isDone ? `<button type="button" class="btn btn-green btn-xs" onclick="window.toggleOrderStatusAdmin('${o.id}', 'Hoàn thành')">Xong</button>` : ''}
+                                <button type="button" class="btn btn-outline btn-xs" onclick="window.switchAdminSection('orders')">Chi tiết</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            const alertBox = $('ovStockAlerts');
+            if (alertBox) {
+                const ingAlerts = globalInventory
+                    .filter(i => Number(i.quantity) <= 50)
+                    .map(i => ({
+                        kind: 'NL',
+                        name: i.name,
+                        detail: `${i.quantity} ${i.unit || ''}`.trim(),
+                        out: Number(i.quantity) <= 0
+                    }));
+                const prodAlerts = globalProducts
+                    .filter(p => calcProductMaxCups(p, globalInventory) === 0)
+                    .map(p => ({
+                        kind: 'Món',
+                        name: p.name,
+                        detail: '0 ly khả dụng',
+                        out: true
+                    }));
+                const merged = [...prodAlerts, ...ingAlerts].slice(0, 6);
+                if (!merged.length) {
+                    alertBox.innerHTML = '<div class="ov-empty" style="color:var(--sage); border-color:#C6DEC9; background:var(--sage-soft);">Kho nguyên liệu và thực đơn đều đầy đủ, sẵn sàng phục vụ.</div>';
+                } else {
+                    alertBox.innerHTML = merged.map(a => `<div class="ov-item">
+                        <div class="ov-item-main">
+                            <div class="ov-item-title">
+                                <span class="badge ${a.out ? 'badge-danger' : 'badge-warning'}">${a.kind}</span>
+                                <span>${escapeHtml(a.name)}</span>
+                            </div>
+                            <div class="ov-item-sub">${escapeHtml(a.detail)}</div>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-xs" onclick="window.switchAdminSection('${a.kind === 'Món' ? 'menu' : 'inventory'}')">Xử lý →</button>
+                    </div>`).join('');
+                }
+            }
+
+            const pendingCount = globalOrders.filter(o => o.status !== 'Hoàn thành').length;
+            const lowIngCount = globalInventory.filter(i => Number(i.quantity) <= 50).length;
+            const activeVouchers = globalVouchers.filter(v => v.active !== false).length;
+            if ($('hubOrdersBadge')) {
+                $('hubOrdersBadge').textContent = `${pendingCount} chờ`;
+                $('hubOrdersBadge').className = 'badge ' + (pendingCount > 0 ? 'badge-warning' : 'badge-success');
+            }
+            if ($('hubMenuBadge')) $('hubMenuBadge').textContent = `${globalProducts.length} món`;
+            if ($('hubInvBadge')) {
+                $('hubInvBadge').textContent = lowIngCount > 0 ? `${lowIngCount} sắp hết` : `${globalInventory.length} NL`;
+                $('hubInvBadge').className = 'badge ' + (lowIngCount > 0 ? 'badge-warning' : 'badge-success');
+            }
+            if ($('hubVoucherBadge')) $('hubVoucherBadge').textContent = `${activeVouchers} đang bật`;
         }
 
         // ======== BẢNG QUẢN LÝ ĐƠN HÀNG TRONG ADMIN ========
@@ -2923,8 +3347,8 @@
                     <td style="font-size:0.84rem;">${itemsHtml}</td>
                     <td class="num-tab" style="text-align:right; font-weight:700; color:var(--primary);">${Number(o.total || 0).toLocaleString('vi-VN')} đ${voucherInfo}</td>
                     <td style="text-align:center;">${statusBadge}</td>
-                    <td style="text-align:right;">
-                        <div class="action-group" style="justify-content:flex-end;">
+                    <td class="td-actions">
+                        <div class="action-group nowrap" style="justify-content:flex-end;">
                             ${!isDone
                                 ? `<button type="button" class="btn btn-green btn-small" onclick="window.toggleOrderStatusAdmin('${o.id}', 'Hoàn thành')">Xong</button>`
                                 : `<button type="button" class="btn btn-outline btn-small" onclick="window.toggleOrderStatusAdmin('${o.id}', 'Chờ pha chế')">Mở lại</button>`
@@ -3020,6 +3444,7 @@
         window.renderVouchers = function() {
             const tbody = $('vouchersTable');
             if ($('navVouchersCount')) $('navVouchersCount').textContent = globalVouchers.length;
+            if ($('hubVoucherBadge')) $('hubVoucherBadge').textContent = `${globalVouchers.filter(v => v.active !== false).length} đang bật`;
             if (!tbody) return;
 
             if (globalVouchers.length === 0) {
@@ -3048,8 +3473,8 @@
                     <td style="font-size:0.82rem; color:var(--text-muted);">${condText}</td>
                     <td class="num-tab" style="text-align:center; font-weight:700;">${usageText}</td>
                     <td style="text-align:center;">${statusBadge}</td>
-                    <td style="text-align:right;">
-                        <div class="action-group" style="justify-content:flex-end;">
+                    <td class="td-actions">
+                        <div class="action-group nowrap" style="justify-content:flex-end;">
                             <button type="button" class="btn btn-outline btn-small" onclick="window.toggleVoucherActive('${escapeHtml(v.code)}')">${v.active !== false ? 'Tắt' : 'Bật'}</button>
                             <button type="button" class="btn btn-primary btn-small" onclick="window.openVoucherModal('${escapeHtml(v.code)}')">Sửa</button>
                             <button type="button" class="btn btn-danger btn-small" onclick="window.deleteVoucher('${escapeHtml(v.code)}')">Xóa</button>
@@ -3451,17 +3876,18 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:1.2rem;">Không tìm thấy nguyên liệu phù hợp.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:1.2rem;">Không tìm thấy nguyên liệu phù hợp.</td></tr>';
             } else {
                 tbody.innerHTML = filtered.map(ing => {
                     let badge = '<span class="badge badge-success">Đầy đủ</span>';
                     if (Number(ing.quantity) <= 0) badge = '<span class="badge badge-danger">Hết hàng</span>';
                     else if (Number(ing.quantity) <= 50) badge = '<span class="badge badge-warning">Sắp hết</span>';
                     return `<tr>
-                        <td><strong>${escapeHtml(ing.name)}</strong><br><span class="num-tab" style="color:var(--text-muted); font-size:0.82rem;">Tồn kho: <b>${ing.quantity} ${escapeHtml(ing.unit)}</b></span></td>
+                        <td><strong>${escapeHtml(ing.name)}</strong></td>
+                        <td><strong class="num-tab">${ing.quantity} ${escapeHtml(ing.unit)}</strong></td>
                         <td>${badge}</td>
-                        <td style="text-align:right;">
-                            <div class="action-group" style="justify-content:flex-end;">
+                        <td class="td-actions">
+                            <div class="action-group nowrap" style="justify-content:flex-end;">
                                 <button type="button" class="btn btn-info btn-small" onclick="window.addStock('${ing.id}')">+ Nhập</button>
                                 <button type="button" class="btn btn-primary btn-small" onclick="window.openIngredientModal('${ing.id}')">Sửa</button>
                                 <button type="button" class="btn btn-danger btn-small" onclick="window.deleteIngredient('${ing.id}')">Xóa</button>
@@ -3551,14 +3977,226 @@
             }
         };
 
-        // ======== SẢN PHẨM (MENU) ========
+        // ======== SẢN PHẨM (MENU & THỂ LOẠI) ========
+        const ADMIN_CATEGORY_PRESETS = ['Cà phê', 'Trà & Trái cây', 'Cacao & Sữa', 'Đồ ăn vặt', 'Combo', 'Khác'];
+
+        function showAdminToast(msg, type = 'ok') {
+            const el = $('adminToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.className = 'admin-toast ' + type + ' show';
+            if (adminToastTimer) clearTimeout(adminToastTimer);
+            adminToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function inferProductCategory(p) {
+            if (p && p.category && String(p.category).trim()) return String(p.category).trim();
+            const n = String((p && p.name) || '').toLowerCase();
+            if (/combo/.test(n)) return 'Combo';
+            if (/(cà phê|ca phe|bạc xỉu|bac xiu|latte|espresso|americano|phin)/.test(n)) return 'Cà phê';
+            if (/(trà|tra|đào|vải|chanh|tắc|dâu|cam|oolong|matcha)/.test(n)) return 'Trà & Trái cây';
+            if (/(cacao|socola|chocolate|sữa|sua|kem|yaourt)/.test(n)) return 'Cacao & Sữa';
+            if (/(bánh|banh|xúc xích|xuc xich|hướng dương|khô gà|snack|karo)/.test(n)) return 'Đồ ăn vặt';
+            return 'Khác';
+        }
+
+        function getAllKnownCategories() {
+            const set = new Set([...ADMIN_CATEGORY_PRESETS, ...customCategories]);
+            globalProducts.forEach(p => set.add(inferProductCategory(p)));
+            return [...set];
+        }
+
+        function renderAdminCategorySummaryBar() {
+            const bar = $('adminCatSummaryBar');
+            if (!bar) return;
+            const cats = getAllKnownCategories();
+            const counts = new Map();
+            globalProducts.forEach(p => {
+                const c = inferProductCategory(p);
+                counts.set(c, (counts.get(c) || 0) + 1);
+            });
+            const current = $('prodCategoryFilter')?.value || 'all';
+            const chips = [
+                `<button type="button" class="cat-summary-chip ${current === 'all' ? 'active' : ''}" onclick="window.filterProductsByCategory('all')"><span>Tất cả</span><span class="cat-chip-count">${globalProducts.length}</span></button>`,
+                ...cats.map(c => {
+                    const cnt = counts.get(c) || 0;
+                    if (cnt === 0 && current !== c && !customCategories.includes(c)) return '';
+                    return `<button type="button" class="cat-summary-chip ${current === c ? 'active' : ''}" onclick="window.filterProductsByCategory('${escapeHtml(c)}')"><span>${escapeHtml(c)}</span><span class="cat-chip-count">${cnt}</span></button>`;
+                }).filter(Boolean)
+            ];
+            bar.innerHTML = chips.join('');
+        }
+
+        window.filterProductsByCategory = function(cat) {
+            const sel = $('prodCategoryFilter');
+            if (sel) sel.value = cat || 'all';
+            window.renderProducts();
+        };
+
+        async function persistCustomCategories() {
+            await setDoc(doc(db, "config", "categories"), { items: customCategories, updatedAt: Date.now() }, { merge: true });
+        }
+
+        function renderCategoryManagerList() {
+            const box = $('catManagerList');
+            if (!box) return;
+            const cats = getAllKnownCategories();
+            const counts = new Map();
+            globalProducts.forEach(p => {
+                const c = inferProductCategory(p);
+                counts.set(c, (counts.get(c) || 0) + 1);
+            });
+            box.innerHTML = cats.map(c => {
+                const cnt = counts.get(c) || 0;
+                const isDefaultOther = c === 'Khác';
+                return `<div class="cat-mgr-row">
+                    <div>
+                        <strong style="font-size:0.9rem; color:var(--primary);">${escapeHtml(c)}</strong>
+                        <span class="cat-chip-count" style="margin-left:6px;">${cnt} món</span>
+                    </div>
+                    <div class="action-group nowrap">
+                        <button type="button" class="btn btn-outline btn-xs" onclick="window.renameAdminCategory('${escapeHtml(c)}')">Đổi tên</button>
+                        ${!isDefaultOther ? `<button type="button" class="btn btn-danger btn-xs" onclick="window.deleteAdminCategory('${escapeHtml(c)}')">Xóa</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.openCategoryManagerModal = function() {
+            if ($('newCatNameInput')) $('newCatNameInput').value = '';
+            renderCategoryManagerList();
+            $('modalManageCategories').style.display = 'flex';
+        };
+
+        window.addAdminCategory = async function() {
+            const inp = $('newCatNameInput');
+            const name = String(inp?.value || '').trim();
+            if (!name) return showAdminToast('Vui lòng nhập tên thể loại mới!', 'err');
+            if (getAllKnownCategories().some(c => c.toLowerCase() === name.toLowerCase())) {
+                return showAdminToast(`Thể loại "${name}" đã tồn tại!`, 'err');
+            }
+            customCategories.push(name);
+            try {
+                await persistCustomCategories();
+                if (inp) inp.value = '';
+                renderCategoryManagerList();
+                window.renderProducts();
+                showAdminToast(`Đã thêm thể loại "${name}"`, 'ok');
+            } catch (e) {
+                showAdminToast('Không lưu được thể loại mới!', 'err');
+            }
+        };
+
+        window.renameAdminCategory = async function(oldCat) {
+            const nextName = String(prompt(`Đổi tên thể loại "${oldCat}" thành:`, oldCat) || '').trim();
+            if (!nextName || nextName === oldCat) return;
+            showLoader();
+            try {
+                const affected = globalProducts.filter(p => inferProductCategory(p) === oldCat);
+                await Promise.all(affected.map(p => updateDoc(doc(db, "products", p.id), { category: nextName })));
+                affected.forEach(p => { p.category = nextName; });
+                customCategories = customCategories.filter(c => c !== oldCat);
+                if (!customCategories.includes(nextName)) customCategories.push(nextName);
+                await persistCustomCategories();
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+                renderCategoryManagerList();
+                window.renderProducts();
+                showAdminToast(`Đã đổi "${oldCat}" → "${nextName}" (${affected.length} món)`, 'ok');
+            } catch (e) {
+                showAdminToast('Lỗi khi đổi tên thể loại!', 'err');
+            } finally {
+                hideLoader();
+            }
+        };
+
+        window.deleteAdminCategory = async function(catName) {
+            if (catName === 'Khác') return;
+            const affected = globalProducts.filter(p => inferProductCategory(p) === catName);
+            const msg = affected.length > 0
+                ? `Thể loại "${catName}" đang có ${affected.length} món. Xóa thể loại này sẽ chuyển các món đó về "Khác"?`
+                : `Bạn có chắc muốn xóa thể loại "${catName}"?`;
+            if (!confirm(msg)) return;
+            showLoader();
+            try {
+                if (affected.length > 0) {
+                    await Promise.all(affected.map(p => updateDoc(doc(db, "products", p.id), { category: 'Khác' })));
+                    affected.forEach(p => { p.category = 'Khác'; });
+                }
+                customCategories = customCategories.filter(c => c !== catName);
+                await persistCustomCategories();
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+                renderCategoryManagerList();
+                window.renderProducts();
+                showAdminToast(`Đã xóa thể loại "${catName}"`, 'ok');
+            } catch (e) {
+                showAdminToast('Không xóa được thể loại!', 'err');
+            } finally {
+                hideLoader();
+            }
+        };
+
+        function renderProductCategoryControls() {
+            const cats = getAllKnownCategories();
+            const filterEl = $('prodCategoryFilter');
+            if (filterEl) {
+                const cur = filterEl.value || 'all';
+                filterEl.innerHTML = `<option value="all">Tất cả thể loại</option>` +
+                    cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                filterEl.value = [...filterEl.options].some(o => o.value === cur) ? cur : 'all';
+            }
+            const dataList = $('prodCategoryList');
+            if (dataList) {
+                dataList.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+            }
+            const presetsBox = $('pCategoryPresets');
+            if (presetsBox) {
+                const typed = ($('pCategory')?.value || '').trim();
+                presetsBox.innerHTML = cats.map(c =>
+                    `<button type="button" class="cat-chip-btn ${typed === c ? 'active' : ''}" data-cat="${escapeHtml(c)}" onclick="window.pickProductCategoryChip(this)">${escapeHtml(c)}</button>`
+                ).join('');
+            }
+        }
+
+        window.pickProductCategoryChip = function(btn) {
+            if (!btn || !btn.dataset.cat) return;
+            if ($('pCategory')) $('pCategory').value = btn.dataset.cat;
+            window.syncProductCategoryChips();
+        };
+
+        window.syncProductCategoryChips = function() {
+            const typed = ($('pCategory')?.value || '').trim();
+            document.querySelectorAll('#pCategoryPresets .cat-chip-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.cat === typed);
+            });
+        };
+
+        window.quickUpdateProductCategory = async function(id, nextCategory) {
+            const cleanCat = String(nextCategory || '').trim() || 'Khác';
+            try {
+                await updateDoc(doc(db, "products", id), { category: cleanCat });
+                const prod = globalProducts.find(p => p.id === id);
+                if (prod) prod.category = cleanCat;
+                try { sessionStorage.removeItem('meda_menu_cache'); } catch (_) {}
+                window.renderProducts();
+                showAdminToast(`Đã đổi "${prod ? prod.name : 'món'}" → "${cleanCat}"`, 'ok');
+            } catch (e) {
+                console.error('Lỗi cập nhật thể loại:', e);
+                showAdminToast('Không cập nhật được thể loại món!', 'err');
+            }
+        };
+
         window.renderProducts = function() {
+            renderProductCategoryControls();
+            renderAdminCategorySummaryBar();
             const tbody = $('productStockTable');
             const kw = ($('prodSearchInput')?.value || '').trim().toLowerCase();
+            const catFilter = $('prodCategoryFilter')?.value || 'all';
             const fVal = $('prodFilterSelect')?.value || 'all';
+            const allCats = getAllKnownCategories();
 
             const filtered = globalProducts.filter(p => {
                 if (kw && !String(p.name || '').toLowerCase().includes(kw)) return false;
+                if (catFilter !== 'all' && inferProductCategory(p) !== catFilter) return false;
                 const cups = calcProductMaxCups(p, globalInventory);
                 if (fVal === 'out' && cups >= 10) return false;
                 if (fVal === 'ready' && cups === 0) return false;
@@ -3566,7 +4204,7 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:1.2rem;">Không tìm thấy món phù hợp.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:1.2rem;">Không tìm thấy món phù hợp.</td></tr>';
                 return;
             }
 
@@ -3575,6 +4213,11 @@
                 let badge = '<span class="badge badge-success">Sẵn Sàng</span>';
                 if (maxCups === 0) badge = '<span class="badge badge-danger">Hết Nguyên Liệu</span>';
                 else if (maxCups < 10) badge = '<span class="badge badge-warning">Sắp Hết</span>';
+
+                const cat = inferProductCategory(p);
+                const catOptions = (allCats.includes(cat) ? allCats : [...allCats, cat])
+                    .map(c => `<option value="${escapeHtml(c)}" ${c === cat ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+                    .join('');
 
                 const recipeChips = (Array.isArray(p.recipe) && p.recipe.length)
                     ? p.recipe.map(ri => {
@@ -3594,9 +4237,12 @@
                             </div>
                         </div>
                     </td>
-                    <td><strong class="num-tab">${maxCups} ly</strong><br>${badge}</td>
-                    <td style="text-align:right;">
-                        <div class="action-group" style="justify-content:flex-end;">
+                    <td>
+                        <select class="inline-cat-select" aria-label="Đổi thể loại nhanh" onchange="window.quickUpdateProductCategory('${p.id}', this.value)">${catOptions}</select>
+                    </td>
+                    <td style="white-space:nowrap;"><strong class="num-tab">${maxCups} ly</strong><br>${badge}</td>
+                    <td class="td-actions">
+                        <div class="action-group nowrap" style="justify-content:flex-end;">
                             <button type="button" class="btn btn-primary btn-small" onclick="window.openProductModal('${p.id}')">Sửa</button>
                             <button type="button" class="btn btn-danger btn-small" onclick="window.deleteProduct('${p.id}')">Xóa</button>
                         </div>
@@ -3642,10 +4288,16 @@
                 $('pName').value = p.name;
                 $('pDesc').value = p.description || '';
                 $('pPrice').value = p.price;
+                $('pCategory').value = inferProductCategory(p);
+                renderProductCategoryControls();
+                window.syncProductCategoryChips();
                 if (p.image) {
                     $('imgPreview').src = p.image;
                     $('imgPreview').style.display = 'block';
                     $('pImgBase64').value = p.image;
+                } else {
+                    $('imgPreview').style.display = 'none';
+                    $('pImgBase64').value = '';
                 }
                 recipeDiv.innerHTML = globalInventory.map(ing => {
                     let rItem = p.recipe ? p.recipe.find(r => r.ingId === ing.id) : null;
@@ -3657,7 +4309,9 @@
                 }).join('');
             } else {
                 $('prodModalTitle').textContent = "Thêm Sản Phẩm Mới";
-                $('prodEditId').value = ""; $('pName').value = ""; $('pDesc').value = ""; $('pPrice').value = ""; $('pFile').value = ""; $('pImgBase64').value = ""; $('imgPreview').style.display = 'none';
+                $('prodEditId').value = ""; $('pName').value = ""; $('pDesc').value = ""; $('pPrice').value = ""; $('pCategory').value = "Trà & Trái cây"; $('pFile').value = ""; $('pImgBase64').value = ""; $('imgPreview').style.display = 'none';
+                renderProductCategoryControls();
+                window.syncProductCategoryChips();
                 recipeDiv.innerHTML = globalInventory.map(ing => {
                     return `<div style="display:flex;gap:8px;margin-bottom:6px;align-items:center;">
                         <input type="checkbox" id="chk_${ing.id}">
@@ -3673,6 +4327,7 @@
             let name = $('pName').value;
             let desc = $('pDesc').value;
             let price = parseFloat($('pPrice').value);
+            let category = ($('pCategory')?.value || '').trim() || 'Khác';
             let imgData = $('pImgBase64').value;
             if (!name || !price) return alert("Nhập tên và giá món!");
 
@@ -3683,7 +4338,7 @@
             });
 
             showLoader();
-            let pData = { name, description: desc, price, recipe, image: imgData || 'https://via.placeholder.com/300x200?text=Me+Da' };
+            let pData = { name, category, description: desc, price, recipe, image: imgData || 'https://via.placeholder.com/300x200?text=Me+Da' };
             if (id) {
                 await updateDoc(doc(db, "products", id), pData);
                 let idx = globalProducts.findIndex(p => p.id === id);
@@ -3707,5 +4362,6 @@
             }
         };
     </script>
+    <div id="adminToast" class="admin-toast" role="status" aria-live="polite"></div>
 </body>
 </html>
